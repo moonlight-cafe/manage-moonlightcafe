@@ -100,12 +100,17 @@ function ShiftTimeMaster() {
                         }
                 };
 
-                if (actionMenu.open) {
-                        document.addEventListener("mousedown", handleClickOutside);
-                }
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
 
-                return () => document.removeEventListener("mousedown", handleClickOutside);
-        }, [actionMenu.open]);
+                document.addEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
+        }, []);
 
         useEffect(() => {
                 if (!activeTimePicker) return;

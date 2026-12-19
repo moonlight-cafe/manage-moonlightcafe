@@ -39,6 +39,7 @@ function Employees() {
                 open: false,
                 employee: null,
                 position: "bottom-right",
+                style: {},
                 isClosing: false
         });
 
@@ -48,7 +49,7 @@ function Employees() {
                         setTimeout(() => {
                                 setActionMenu((current) => {
                                         if (current.isClosing) {
-                                                return { open: false, employee: null, position: "bottom-right", isClosing: false };
+                                                return { open: false, employee: null, position: "bottom-right", style: {}, isClosing: false };
                                         }
                                         return current;
                                 });
@@ -76,8 +77,16 @@ function Employees() {
                         }
                 };
 
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
                 document.addEventListener("mousedown", handleClickOutside);
-                return () => document.removeEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
         }, []);
 
         useEffect(() => {
@@ -332,7 +341,7 @@ function Employees() {
 
         const openActionMenu = (e, employee) => {
                 e.stopPropagation();
-                const position = Method.getActionMenuPosition(e.currentTarget);
+                const { position, style } = Method.getActionMenuPosition(e.currentTarget);
 
                 setActionMenu((prev) => {
                         const isSame = (prev.open || prev.isClosing) && prev.employee?._id === employee?._id;
@@ -341,7 +350,7 @@ function Employees() {
                                         setTimeout(() => {
                                                 setActionMenu((current) => {
                                                         if (current.isClosing) {
-                                                                return { open: false, employee: null, position: "bottom-right", isClosing: false };
+                                                                return { open: false, employee: null, position: "bottom-right", style: {}, isClosing: false };
                                                         }
                                                         return current;
                                                 });
@@ -350,7 +359,7 @@ function Employees() {
                                 }
                                 return prev;
                         } else {
-                                return { open: true, employee: employee, position, isClosing: false };
+                                return { open: true, employee: employee, position, style, isClosing: false };
                         }
                 });
         };
@@ -452,9 +461,8 @@ function Employees() {
                                                                                                                 </span>
                                                                                                         </button>
 
-                                                                                                        {actionMenu.open &&
-                                                                                                                actionMenu.employee?._id === employee._id && (
-                                                                                                                        <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} >
+                                                                                                        {(actionMenu.open || actionMenu.isClosing) && actionMenu.employee?._id === employee._id && (
+                                                                                                                        <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} style={actionMenu.style}>
                                                                                                                                 {canUpdate && (
                                                                                                                                         <p className="action-menu-item" onClick={() => {
                                                                                                                                                 handleEdit(employee);

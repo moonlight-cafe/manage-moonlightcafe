@@ -33,17 +33,47 @@ function ShiftAssignMaster() {
         const [empDropdownOpen, setEmpDropdownOpen] = useState(false);
         const [shiftDropdownOpen, setShiftDropdownOpen] = useState(false);
 
-        const [actionMenu, setActionMenu] = useState({ open: false, table: null, position: "bottom-right", isClosing: false });
+        const [actionMenu, setActionMenu] = useState({ open: false, table: null, position: "bottom-right", style: {}, isClosing: false });
         const actionMenuRef = useRef(null);
 
         const openActionMenu = (e, table) => {
-                const position = Method.getActionMenuPosition(e.target);
-                setActionMenu({ open: true, table, position, isClosing: false });
+                e.stopPropagation();
+                const { position, style } = Method.getActionMenuPosition(e.currentTarget);
+
+                setActionMenu((prev) => {
+                        const isSame = (prev.open || prev.isClosing) && prev.table?._id === table?._id;
+                        if (isSame) {
+                                if (!prev.isClosing) {
+                                        setTimeout(() => {
+                                                setActionMenu((current) => {
+                                                        if (current.isClosing) {
+                                                                return { open: false, table: null, position: "bottom-right", style: {}, isClosing: false };
+                                                        }
+                                                        return current;
+                                                });
+                                        }, 160);
+                                        return { ...prev, isClosing: true };
+                                }
+                                return prev;
+                        } else {
+                                return { open: true, table, position, style, isClosing: false };
+                        }
+                });
         };
 
         const closeActionMenu = () => {
-                setActionMenu((prev) => ({ ...prev, isClosing: true }));
-                setTimeout(() => setActionMenu({ open: false, table: null, position: "bottom-right", isClosing: false }), 300);
+                setActionMenu((prev) => {
+                        if (!prev.open) return prev;
+                        setTimeout(() => {
+                                setActionMenu((current) => {
+                                        if (current.isClosing) {
+                                                return { open: false, table: null, position: "bottom-right", style: {}, isClosing: false };
+                                        }
+                                        return current;
+                                });
+                        }, 160);
+                        return { ...prev, isClosing: true };
+                });
         };
 
         const closeAlertModal = () => {
@@ -61,11 +91,18 @@ function ShiftAssignMaster() {
                                 closeActionMenu();
                         }
                 };
-                if (actionMenu.open && !actionMenu.isClosing) {
-                        document.addEventListener("mousedown", handleClickOutside);
-                }
-                return () => document.removeEventListener("mousedown", handleClickOutside);
-        }, [actionMenu.open, actionMenu.isClosing]);
+
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
+                document.addEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
+        }, []);
 
         useEffect(() => {
                 const handleGlobalClick = () => {
@@ -265,7 +302,7 @@ function ShiftAssignMaster() {
                                                                                                         </button>
 
                                                                                                         {(actionMenu.open || actionMenu.isClosing) && actionMenu.table?._id === item._id && (
-                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`}>
+                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} style={actionMenu.style}>
                                                                                                                         {canUpdate && (
                                                                                                                                 <p className="action-menu-item" onClick={() => {
                                                                                                                                         handleEdit(item);

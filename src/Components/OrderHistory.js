@@ -668,7 +668,7 @@ const OrderHistory = () => {
 
                                                                 {selectedOrder.adminstatus === 2 && (
                                                                         <button className='main-btn' onClick={handleViewBill}>
-                                                                                View Bill
+                                                                                <i className="fa-solid fa-file-invoice" style={{ marginRight: '6px' }}></i> View Bill
                                                                         </button>
                                                                 )}
 
@@ -747,7 +747,7 @@ const OrderHistory = () => {
                                                                         style={{
                                                                                 transform: serviceDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                                                                                 transition: "transform 0.3s ease",
-                                                                                color: "#47d9a8",
+                                                                                color: "var(--theme-color)",
                                                                         }}
                                                                 >
                                                                         keyboard_arrow_right
@@ -792,7 +792,7 @@ const OrderHistory = () => {
                                                                                 style={{
                                                                                         transform: paymentDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                                                                                         transition: "transform 0.3s ease",
-                                                                                        color: "#47d9a8",
+                                                                                        color: "var(--theme-color)",
                                                                                 }}
                                                                         >
                                                                                 keyboard_arrow_right

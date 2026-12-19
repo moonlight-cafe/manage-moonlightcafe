@@ -7,10 +7,10 @@
 }
 
 .payment-box {
-        background: #47d9a810;
+        background: rgba(var(--theme-color-rgb), 0.06);
         border: 1px solid #34c49a;
         border-radius: 12px;
-        box-shadow: 0 0 15px #47d9a890;
+        box-shadow: 0 0 15px rgba(var(--theme-color-rgb), 0.56);
         padding: 20px;
         height: calc(100vh - 40px);
         display: flex;
@@ -30,10 +30,10 @@
         margin: 0;
         font-size: 22px;
         font-weight: bold;
-        color: #47d9a8;
+        color: var(--theme-color);
         text-transform: uppercase;
         letter-spacing: 1px;
-        /* border-bottom: 2px solid rgba(71, 217, 168, 0.3); */
+        /* border-bottom: 2px solid rgba(var(--theme-color-rgb), 0.3); */
         padding-bottom: 8px;
 }
 
@@ -66,14 +66,14 @@
 .payment-table td {
         padding: 14px 12px;
         text-align: center;
-        border-bottom: 1px solid rgba(71, 217, 168, 0.15);
+        border-bottom: 1px solid rgba(var(--theme-color-rgb), 0.15);
         font-size: 14px;
         color: #fff;
 }
 
 .payment-table th {
-        background: rgba(71, 217, 168, 0.1);
-        color: #47d9a8;
+        background: rgba(var(--theme-color-rgb), 0.1);
+        color: var(--theme-color);
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 1px;
@@ -83,7 +83,7 @@
 }
 
 .payment-table tr:hover {
-        background: rgba(71, 217, 168, 0.05);
+        background: rgba(var(--theme-color-rgb), 0.05);
 }
 
 @keyframes fadeInZoom {
@@ -115,7 +115,7 @@
         padding: 15px 75px;
         background: #1e1e1e99;
         border-radius: 8px;
-        border: 1px solid rgba(71, 217, 168, 0.2);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.2);
 
         display: flex;
         justify-content: space-between;
@@ -133,7 +133,7 @@
 }
 
 .order-info-item strong {
-        color: #47d9a8;
+        color: var(--theme-color);
         font-weight: 600;
 }
 
@@ -165,7 +165,7 @@
 
 .total-amount {
         font-size: 20px;
-        color: #47d9a8;
+        color: var(--theme-color);
         margin: 0;
         font-weight: bold;
 }
@@ -174,4 +174,23 @@
         margin: 4px 0;
         font-size: 18px;
         color: #fff;
+}
+
+@media (max-width: 600px) {
+        .modal-footer {
+                padding: 14px 10px !important;
+                gap: 12px !important;
+        }
+
+        .modal-footer .main-btn {
+                width: 100% !important;
+                justify-content: center !important;
+                padding: 10px 14px !important;
+        }
+
+        .total-info,
+        .payment-info {
+                width: 100% !important;
+                justify-content: space-between !important;
+        }
 }

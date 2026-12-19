@@ -75,8 +75,16 @@ function CategoryMaster() {
                         }
                 };
 
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
                 document.addEventListener("mousedown", handleClickOutside);
-                return () => document.removeEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
         }, []);
 
         const handleRefresh = () => {

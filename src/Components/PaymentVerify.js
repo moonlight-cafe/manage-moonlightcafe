@@ -378,7 +378,7 @@ const PaymentVerify = () => {
 
                                                         {selectedOrder.adminstatus === 2 && (
                                                                 <button className='main-btn' onClick={handleViewBill}>
-                                                                        View Bill
+                                                                        <i className="fa-solid fa-file-invoice" style={{ marginRight: '6px' }}></i> View Bill
                                                                 </button>
                                                         )}
 

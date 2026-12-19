@@ -4,6 +4,10 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import MoonlightCafeLogoSquare from './assets/MoonlightCafeLogoSquare-47d9a8.png';
+import { Method } from './config/Init.js';
+
+Method.applyThemeColor();
+Method.applyThemeMode();
 
 const ensureLinkTag = (rel) => {
   let link = document.querySelector(`link[rel="${rel}"]`);

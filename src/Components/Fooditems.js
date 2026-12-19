@@ -53,6 +53,7 @@ function Fooditems() {
                 open: false,
                 item: null,
                 position: "bottom-right",
+                style: {},
                 isClosing: false
         });
 
@@ -62,7 +63,7 @@ function Fooditems() {
                         setTimeout(() => {
                                 setActionMenu((current) => {
                                         if (current.isClosing) {
-                                                return { open: false, item: null, position: "bottom-right", isClosing: false };
+                                                return { open: false, item: null, position: "bottom-right", style: {}, isClosing: false };
                                         }
                                         return current;
                                 });
@@ -114,13 +115,26 @@ function Fooditems() {
         // Add this function before your return statement (after clearAllFilters)
         const openActionMenu = useCallback((e, item) => {
                 e.stopPropagation();
-                const position = Method.getActionMenuPosition(e.currentTarget);
+                const { position, style } = Method.getActionMenuPosition(e.currentTarget);
 
                 setActionMenu((prev) => {
-                        const isSame = prev.open && prev.item?._id === item?._id;
-                        return isSame
-                                ? { open: false, item: null, position: "bottom-right" }
-                                : { open: true, item, position };
+                        const isSame = (prev.open || prev.isClosing) && prev.item?._id === item?._id;
+                        if (isSame) {
+                                if (!prev.isClosing) {
+                                        setTimeout(() => {
+                                                setActionMenu((current) => {
+                                                        if (current.isClosing) {
+                                                                return { open: false, item: null, position: "bottom-right", style: {}, isClosing: false };
+                                                        }
+                                                        return current;
+                                                });
+                                        }, 160);
+                                        return { ...prev, isClosing: true };
+                                }
+                                return prev;
+                        } else {
+                                return { open: true, item, position, style, isClosing: false };
+                        }
                 });
         }, []);
 
@@ -154,8 +168,16 @@ function Fooditems() {
                         }
                 };
 
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
                 document.addEventListener("mousedown", handleClickOutside);
-                return () => document.removeEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
         }, []);
         // -------------------------
         // Fetch Food Items - Fixed pagination logic
@@ -492,7 +514,7 @@ function Fooditems() {
                                         </button>
 
                                         {(actionMenu.open || actionMenu.isClosing) && actionMenu.item?._id === item._id && (
-                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`}>
+                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} style={actionMenu.style}>
                                                         {canUpdate && (
                                                                 <p className="action-menu-item" onClick={() => {
                                                                         handleEdit(item);
@@ -817,7 +839,7 @@ function Fooditems() {
                                                                                         style={{
                                                                                                 transform: addCategoryDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                                                                                                 transition: "transform 0.3s ease",
-                                                                                                color: "#47d9a8",
+                                                                                                color: "var(--theme-color)",
                                                                                         }}
                                                                                 >
                                                                                         keyboard_arrow_right
@@ -937,7 +959,7 @@ function Fooditems() {
                                                                                         style={{
                                                                                                 transform: filterCategoryDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                                                                                                 transition: "transform 0.3s ease",
-                                                                                                color: "#47d9a8",
+                                                                                                color: "var(--theme-color)",
                                                                                         }}
                                                                                 >
                                                                                         keyboard_arrow_right

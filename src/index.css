@@ -1,3 +1,8 @@
+:root {
+  --theme-color: var(--theme-color);
+  --theme-color-rgb: 71, 217, 168;
+}
+
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;

@@ -435,7 +435,7 @@ function ReviewManager() {
                                                                         style={{
                                                                                 transform: serviceDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                                                                                 transition: "transform 0.3s ease",
-                                                                                color: "#47d9a8",
+                                                                                color: "var(--theme-color)",
                                                                         }}
                                                                 >
                                                                         keyboard_arrow_right

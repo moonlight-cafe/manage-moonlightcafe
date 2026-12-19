@@ -26,6 +26,9 @@ function TableManager() {
         const [modalVisible, setModalVisible] = useState(false);
         const [deleteId, setDeleteId] = useState(null);
         const [isAnimatingAlertOut, setIsAnimatingAlertOut] = useState(false);
+        const [freeTableTarget, setFreeTableTarget] = useState(null);
+        const [isFreeModalVisible, setIsFreeModalVisible] = useState(false);
+        const [isAnimatingFreeModalOut, setIsAnimatingFreeModalOut] = useState(false);
         const [sortBy, setSortBy] = useState("number");
         const [sortOrder, setSortOrder] = useState(1);
         // Add these with your other state declarations (after sortOrder)
@@ -33,6 +36,7 @@ function TableManager() {
                 open: false,
                 table: null,
                 position: "bottom-right",
+                style: {},
                 isClosing: false
         });
 
@@ -42,7 +46,7 @@ function TableManager() {
                         setTimeout(() => {
                                 setActionMenu((current) => {
                                         if (current.isClosing) {
-                                                return { open: false, table: null, position: "bottom-right", isClosing: false };
+                                                return { open: false, table: null, position: "bottom-right", style: {}, isClosing: false };
                                         }
                                         return current;
                                 });
@@ -64,11 +68,11 @@ function TableManager() {
         };
 
         useEffect(() => {
-		const timer = setTimeout(() => {
-			fetchTables(1, true, { [sortBy]: sortOrder }, {}, {}, searchText.trim());
-		}, 500);
-		return () => clearTimeout(timer);
-	}, [searchText]);
+                const timer = setTimeout(() => {
+                        fetchTables(1, true, { [sortBy]: sortOrder }, {}, {}, searchText.trim());
+                }, 500);
+                return () => clearTimeout(timer);
+        }, [searchText]);
 
         // Add this useEffect after your infinite scroll useEffect
         useEffect(() => {
@@ -78,8 +82,16 @@ function TableManager() {
                         }
                 };
 
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
                 document.addEventListener("mousedown", handleClickOutside);
-                return () => document.removeEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
         }, []);
 
         const fetchTables = async (pageno = 1, reset = false, sort = { [sortBy]: sortOrder }, filter = {}, projection = {}, searchtext = "") => {
@@ -242,6 +254,54 @@ function TableManager() {
                 }
         };
 
+        const handlePromptFreeTable = (table) => {
+                setFreeTableTarget(table);
+                setIsFreeModalVisible(true);
+        };
+
+        const closeFreeModal = () => {
+                setIsAnimatingFreeModalOut(true);
+                setTimeout(() => {
+                        setIsFreeModalVisible(false);
+                        setFreeTableTarget(null);
+                        setIsAnimatingFreeModalOut(false);
+                }, 300);
+        };
+
+        const handleConfirmFreeTable = async () => {
+                if (!freeTableTarget) return;
+                try {
+                        setLoading(true);
+                        const res = await API.AdminFreeTable(freeTableTarget._id);
+                        if (res.status === 200) {
+                                showPopup(`Table ${freeTableTarget.number} has been freed successfully`, "success");
+                                setTables((prev) =>
+                                        prev.map((t) =>
+                                                t._id === freeTableTarget._id
+                                                        ? {
+                                                                ...t,
+                                                                isavailable: 1,
+                                                                usedby: null,
+                                                                usedbyname: "",
+                                                                usedbyemail: "",
+                                                                usedbycontact: "",
+                                                                usedat: ""
+                                                        }
+                                                        : t
+                                        )
+                                );
+                                closeFreeModal();
+                        } else {
+                                showPopup(res.message || "Failed to free table");
+                        }
+                } catch (err) {
+                        console.error("Free table error:", err);
+                        showPopup("Server error while freeing table");
+                } finally {
+                        setLoading(false);
+                }
+        };
+
         const closeAlertModal = () => {
                 setIsAnimatingAlertOut(true);
                 setTimeout(() => {
@@ -302,7 +362,7 @@ function TableManager() {
 
         const openActionMenu = (e, table) => {
                 e.stopPropagation();
-                const position = Method.getActionMenuPosition(e.currentTarget);
+                const { position, style } = Method.getActionMenuPosition(e.currentTarget);
 
                 setActionMenu((prev) => {
                         const isSame = (prev.open || prev.isClosing) && prev.table?._id === table?._id;
@@ -311,7 +371,7 @@ function TableManager() {
                                         setTimeout(() => {
                                                 setActionMenu((current) => {
                                                         if (current.isClosing) {
-                                                                return { open: false, table: null, position: "bottom-right", isClosing: false };
+                                                                return { open: false, table: null, position: "bottom-right", style: {}, isClosing: false };
                                                         }
                                                         return current;
                                                 });
@@ -320,7 +380,7 @@ function TableManager() {
                                 }
                                 return prev;
                         } else {
-                                return { open: true, table: table, position, isClosing: false };
+                                return { open: true, table: table, position, style, isClosing: false };
                         }
                 });
         };
@@ -387,12 +447,13 @@ function TableManager() {
                                                                                 <th className="common-table-th" onClick={() => handleSort("isavailable")}>
                                                                                         <div className="th-content">Status <span className={Method.getSortIconClass("isavailable", sortBy, sortOrder)} onClick={() => handleSort("isavailable")}>{Method.getSortIcon("isavailable", sortBy, sortOrder)}</span></div>
                                                                                 </th>
+                                                                                <th className="common-table-th">Customer Details</th>
                                                                         </tr>
                                                                 </thead>
                                                                 <tbody>
                                                                         {loading && tables.length === 0 ? (
                                                                                 <tr>
-                                                                                        <td className="common-table-td" colSpan="3" style={{ textAlign: "center", padding: "40px" }}>
+                                                                                        <td className="common-table-td" colSpan="4" style={{ textAlign: "center", padding: "40px" }}>
                                                                                                 {/* Loading tables... */}
                                                                                                 {Method.showLoader()}
                                                                                         </td>
@@ -415,7 +476,7 @@ function TableManager() {
                                                                                                         </button>
 
                                                                                                         {(actionMenu.open || actionMenu.isClosing) && actionMenu.table?._id === table._id && (
-                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`}>
+                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} style={actionMenu.style}>
                                                                                                                         {canUpdate && (
                                                                                                                                 <p className="action-menu-item" onClick={() => {
                                                                                                                                         handleEdit(table);
@@ -434,26 +495,96 @@ function TableManager() {
                                                                                                                                         <span className="material-symbols-outlined fs-15 ml-10">delete</span> Delete
                                                                                                                                 </p>
                                                                                                                         )}
+                                                                                                                        {canUpdate && table.isavailable === 0 && (table.usedby || table.usedbyname) && (
+                                                                                                                                <p className="action-menu-item" style={{ color: '#ff5252' }} onClick={() => {
+                                                                                                                                        handlePromptFreeTable(table);
+                                                                                                                                        closeActionMenu();
+                                                                                                                                }}>
+                                                                                                                                        <span className="material-symbols-outlined fs-15 ml-10">lock_open</span> Free Table
+                                                                                                                                </p>
+                                                                                                                        )}
                                                                                                                 </div>
                                                                                                         )}
                                                                                                 </td>
-                                                                                                <td className="common-table-td">{table.number}</td>
                                                                                                 <td className="common-table-td">
-                                                                                                        {Method.tooltip(
-                                                                                                                table.isavailable === 1 ? "Active" : "Inactive",
-                                                                                                                <input
-                                                                                                                        type="checkbox"
-                                                                                                                        checked={table.isavailable === 1}
-                                                                                                                        className={`chk-checkbox ${!canUpdate ? "chk-disabled" : ""}`}
-                                                                                                                        onChange={() => handleToggleStatus(table._id, table.isavailable)}
-                                                                                                                />
+                                                                                                        <span style={{ fontWeight: '700', fontSize: '15px' }}>Table {table.number}</span>
+                                                                                                </td>
+                                                                                                <td className="common-table-td">
+                                                                                                        <div>
+                                                                                                                {Method.tooltip(
+                                                                                                                        table.isavailable === 1 ? "Active" : "Inactive",
+                                                                                                                        <input
+                                                                                                                                type="checkbox"
+                                                                                                                                checked={table.isavailable === 1}
+                                                                                                                                className={`chk-checkbox ${!canUpdate ? "chk-disabled" : ""}`}
+                                                                                                                                onChange={() => handleToggleStatus(table._id, table.isavailable)}
+                                                                                                                        />
+                                                                                                                )}
+                                                                                                        </div>
+                                                                                                </td>
+                                                                                                <td className="common-table-td">
+                                                                                                        {table.isavailable === 0 && (table.usedby || table.usedbyname) ? (
+                                                                                                                <div className="table-cust-card">
+                                                                                                                        <div className="table-cust-main">
+                                                                                                                                <div className="table-cust-avatar">
+                                                                                                                                        {(table.usedbyname || "G").charAt(0).toUpperCase()}
+                                                                                                                                </div>
+                                                                                                                                <div className="table-cust-details">
+                                                                                                                                        <div className="table-cust-header">
+                                                                                                                                                <span className="table-cust-name" title={table.usedbyname || "Guest Customer"}>
+                                                                                                                                                        {table.usedbyname || "Guest Customer"}
+                                                                                                                                                </span>
+                                                                                                                                                <span className="table-cust-badge-occupied">
+                                                                                                                                                        <span className="material-symbols-outlined">restaurant</span> Seated
+                                                                                                                                                </span>
+                                                                                                                                        </div>
+                                                                                                                                        <div className="table-cust-meta">
+                                                                                                                                                {table.usedbycontact && (
+                                                                                                                                                        <span className="table-cust-chip" title="Contact Number">
+                                                                                                                                                                <span className="material-symbols-outlined">call</span>
+                                                                                                                                                                {table.usedbycontact}
+                                                                                                                                                        </span>
+                                                                                                                                                )}
+                                                                                                                                                {table.usedbyemail && (
+                                                                                                                                                        <span className="table-cust-chip" title="Email Address">
+                                                                                                                                                                <span className="material-symbols-outlined">mail</span>
+                                                                                                                                                                {table.usedbyemail}
+                                                                                                                                                        </span>
+                                                                                                                                                )}
+                                                                                                                                                {table.usedat && (
+                                                                                                                                                        <span className="table-cust-chip" title="Seated Time">
+                                                                                                                                                                <span className="material-symbols-outlined">schedule</span>
+                                                                                                                                                                {new Date(table.usedat).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                                                                                                                        </span>
+                                                                                                                                                )}
+                                                                                                                                        </div>
+                                                                                                                                </div>
+                                                                                                                        </div>
+
+                                                                                                                        {canUpdate && (
+                                                                                                                                <button
+                                                                                                                                        type="button"
+                                                                                                                                        className="table-free-btn"
+                                                                                                                                        onClick={() => handlePromptFreeTable(table)}
+                                                                                                                                        title="Free this table"
+                                                                                                                                >
+                                                                                                                                        <span className="material-symbols-outlined">lock_open</span>
+                                                                                                                                        <span>Free Table</span>
+                                                                                                                                </button>
+                                                                                                                        )}
+                                                                                                                </div>
+                                                                                                        ) : (
+                                                                                                                <div className="table-vacant-state">
+                                                                                                                        <span className="material-symbols-outlined">event_seat</span>
+                                                                                                                        <span>Available (Vacant)</span>
+                                                                                                                </div>
                                                                                                         )}
                                                                                                 </td>
                                                                                         </tr>
                                                                                 ))
                                                                         ) : (
                                                                                 <tr>
-                                                                                        <td className="common-table-td" colSpan="3" style={{ textAlign: "center", padding: "40px" }}>
+                                                                                        <td className="common-table-td" colSpan="4" style={{ textAlign: "center", padding: "40px" }}>
                                                                                                 {/* No tables found */}
                                                                                                 {Method.noDataFound()}
                                                                                         </td>
@@ -552,6 +683,48 @@ function TableManager() {
                                                                         onClick={closeAlertModal}
                                                                 >
                                                                         Cancel
+                                                                </button>
+                                                        </div>
+                                                </div>
+                                        </div>
+                                )}
+
+                                {isFreeModalVisible && freeTableTarget && (
+                                        <div className={`modal-overlay ${isAnimatingFreeModalOut ? "fade-out" : ""}`} style={{ zIndex: 9999999999 }}>
+                                                <div
+                                                        className={`modal-content-select width-40 alert-modal ${isAnimatingFreeModalOut ? "fade-out" : ""}`}
+                                                >
+                                                        <span className="material-symbols-outlined modal-icon required fs-50">
+                                                                warning
+                                                        </span>
+
+                                                        <h3 className="modal-title fs-25 required">Free Table Warning</h3>
+
+                                                        <p className="modal-description fs-20 required" style={{ margin: '15px 0', lineHeight: '1.4' }}>
+                                                                Table <strong>{freeTableTarget.number}</strong> is currently in use by <strong>{freeTableTarget.usedbyname || "a customer"}</strong>.
+                                                        </p>
+
+                                                        <p className="note required fs-18" style={{ background: 'rgba(255, 82, 82, 0.1)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 82, 82, 0.3)', margin: '15px 0' }}>
+                                                                ⚠️ If you free this table, the customer will be suddenly removed from the table and alerted to return to home on their next request.
+                                                        </p>
+
+                                                        <p className="fs-18 white mb-25">Are you sure you want to free this table?</p>
+
+                                                        <div style={{ display: 'flex', justifyContent: 'center', gap: '20px' }}>
+                                                                <button
+                                                                        className="main-btn plr-30"
+                                                                        onClick={closeFreeModal}
+                                                                        disabled={loading}
+                                                                >
+                                                                        Cancel
+                                                                </button>
+                                                                <button
+                                                                        className="main-cancle-btn plr-30"
+                                                                        style={{ borderColor: '#ff5252', color: '#ff5252' }}
+                                                                        onClick={handleConfirmFreeTable}
+                                                                        disabled={loading}
+                                                                >
+                                                                        Yes, Free Table
                                                                 </button>
                                                         </div>
                                                 </div>

@@ -12,6 +12,7 @@ export default function BackgroundManager() {
 
         const [images, setImages] = useState([]);
         const [darkMode, setDarkMode] = useState(false);
+        const [themeMode, setThemeMode] = useState(() => Method.getThemeMode());
         const [currentImage, setCurrentImage] = useState("");
         const [nextImage, setNextImage] = useState("");
         const [activeAnimation, setActiveAnimation] = useState("fade");
@@ -73,17 +74,23 @@ export default function BackgroundManager() {
                 };
 
                 window.addEventListener("themeChanged", handleBackgroundUpdate);
+                const handleThemeModeUpdate = () => setThemeMode(Method.getThemeMode());
+                window.addEventListener("themeModeChanged", handleThemeModeUpdate);
 
-                return () =>
+                return () => {
                         window.removeEventListener("themeChanged", handleBackgroundUpdate);
+                        window.removeEventListener("themeModeChanged", handleThemeModeUpdate);
+                };
         }, []);
 
         useEffect(() => {
                 clearTimers();
 
+                const isWhite = (themeMode || "").toLowerCase() === "white";
+
                 if (darkMode === 1) {
                         document.body.style.backgroundImage = "none";
-                        document.body.style.backgroundColor = "#1e1e1e";
+                        document.body.style.backgroundColor = isWhite ? "#f4f6fa" : "#1e1e1e";
                         setCurrentImage("");
                         setNextImage("");
                         lastIndexRef.current = -1;
@@ -91,7 +98,7 @@ export default function BackgroundManager() {
                 }
 
                 document.body.style.backgroundImage = "none";
-                document.body.style.backgroundColor = "#1e1e1efa";
+                document.body.style.backgroundColor = isWhite ? "#f8fafcfa" : "#1e1e1efa";
 
                 if (!images.length) {
                         setCurrentImage("");
@@ -145,7 +152,7 @@ export default function BackgroundManager() {
                 intervalRef.current = setInterval(updateBackground, BACKGROUND_INTERVAL);
 
                 return () => clearTimers();
-        }, [images, darkMode, location.pathname, currentImage]);
+        }, [images, darkMode, themeMode, location.pathname, currentImage]);
 
         const animationClass = nextImage ? `anim-${activeAnimation}` : "";
 

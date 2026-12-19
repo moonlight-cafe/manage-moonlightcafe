@@ -2,7 +2,7 @@ import "./Methods.css";
 import ReactDOM from "react-dom";
 import _Config from "./Config.js";
 import { DayPicker } from "react-day-picker";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -77,10 +77,10 @@ export const CustomDateRangePicker = ({ customRange, setCustomRange, calendarMon
                         {view === "month" && (
                                 <div className="custom-calendar-view" style={{ minWidth: "294px" }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '15px', alignItems: 'center' }}>
-                                                <span style={{ fontWeight: 'bold', color: '#47d9a8', fontSize: '18px' }}>Select Month</span>
+                                                <span style={{ fontWeight: 'bold', color: "var(--theme-color)", fontSize: '18px' }}>Select Month</span>
                                                 <span
                                                         className="material-symbols-outlined"
-                                                        style={{ cursor: 'pointer', color: '#47d9a8' }}
+                                                        style={{ cursor: 'pointer', color: "var(--theme-color)" }}
                                                         onClick={(e) => { e.stopPropagation(); setView("date"); }}
                                                 >close</span>
                                         </div>
@@ -93,9 +93,9 @@ export const CustomDateRangePicker = ({ customRange, setCustomRange, calendarMon
                                                                 style={{
                                                                         padding: '12px 5px',
                                                                         fontSize: '14px',
-                                                                        background: calendarMonth.getMonth() === idx ? "#47d9a8" : "rgba(71, 217, 168, 0.1)",
+                                                                        background: calendarMonth.getMonth() === idx ? "var(--theme-color)" : "rgba(var(--theme-color-rgb), 0.1)",
                                                                         color: calendarMonth.getMonth() === idx ? "#000" : "#fff",
-                                                                        border: "1px solid #47d9a8",
+                                                                        border: "1px solid var(--theme-color)",
                                                                         borderRadius: "8px"
                                                                 }}
                                                                 onClick={(e) => { e.stopPropagation(); handleMonthClick(idx); }}
@@ -112,16 +112,16 @@ export const CustomDateRangePicker = ({ customRange, setCustomRange, calendarMon
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                                                 <span
                                                         className="material-symbols-outlined"
-                                                        style={{ cursor: 'pointer', color: yearStart > 2010 ? '#47d9a8' : 'gray' }}
+                                                        style={{ cursor: 'pointer', color: yearStart > 2010 ? "var(--theme-color)" : "gray" }}
                                                         onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 if (yearStart > 2010) setYearStart(prev => prev - 12);
                                                         }}
                                                 >chevron_left</span>
-                                                <span style={{ fontWeight: 'bold', color: '#47d9a8', fontSize: '18px' }}>{yearStart} - {yearStart + 11}</span>
+                                                <span style={{ fontWeight: 'bold', color: "var(--theme-color)", fontSize: '18px' }}>{yearStart} - {yearStart + 11}</span>
                                                 <span
                                                         className="material-symbols-outlined"
-                                                        style={{ cursor: 'pointer', color: '#47d9a8' }}
+                                                        style={{ cursor: 'pointer', color: "var(--theme-color)" }}
                                                         onClick={(e) => { e.stopPropagation(); setYearStart(prev => prev + 12); }}
                                                 >chevron_right</span>
                                         </div>
@@ -136,9 +136,9 @@ export const CustomDateRangePicker = ({ customRange, setCustomRange, calendarMon
                                                                         style={{
                                                                                 padding: '12px 5px',
                                                                                 fontSize: '14px',
-                                                                                background: calendarMonth.getFullYear() === y ? "#47d9a8" : "rgba(71, 217, 168, 0.1)",
+                                                                                background: calendarMonth.getFullYear() === y ? "var(--theme-color)" : "rgba(var(--theme-color-rgb), 0.1)",
                                                                                 color: calendarMonth.getFullYear() === y ? "#000" : "#fff",
-                                                                                border: "1px solid #47d9a8",
+                                                                                border: "1px solid var(--theme-color)",
                                                                                 borderRadius: "8px",
                                                                                 opacity: y < 2010 || y > new Date().getFullYear() ? 0.3 : 1
                                                                         }}
@@ -242,7 +242,280 @@ const cafeurl = Config.moonlightcafelogo;
 const HOUR_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
 const PERIOD_OPTIONS = ["AM", "PM"];
+/* ==========================================================
+   MACOS-STYLE SWIPEABLE TOAST NOTIFICATION COMPONENT
+========================================================== */
+function ToastNotification({ popup, onClose }) {
+	const [dragX, setDragX] = useState(0);
+	const [isDragging, setIsDragging] = useState(false);
+	const [isPaused, setIsPaused] = useState(false);
+	const [isDismissing, setIsDismissing] = useState(false);
+
+	const duration = popup.duration || 5000;
+	const remainingTimeRef = useRef(duration);
+	const timerRef = useRef(null);
+	const startTimeRef = useRef(Date.now());
+	const isHoveredRef = useRef(false);
+	const isDraggingRef = useRef(false);
+	const isDismissingRef = useRef(false);
+	const dragStartXRef = useRef(0);
+	const dragStartTimeRef = useRef(0);
+
+	const startTimer = useCallback((ms) => {
+		if (timerRef.current) clearTimeout(timerRef.current);
+		startTimeRef.current = Date.now();
+		timerRef.current = setTimeout(() => {
+			dismissToast();
+		}, ms);
+	}, []);
+
+	const dismissToast = useCallback(() => {
+		if (isDismissingRef.current) return;
+		isDismissingRef.current = true;
+		setIsDismissing(true);
+		if (timerRef.current) clearTimeout(timerRef.current);
+		setTimeout(() => {
+			onClose?.();
+		}, 240);
+	}, [onClose]);
+
+	// Initialize countdown timer
+	useEffect(() => {
+		remainingTimeRef.current = duration;
+		startTimeRef.current = Date.now();
+		isDismissingRef.current = false;
+		setIsDismissing(false);
+		setIsPaused(false);
+		setDragX(0);
+		startTimer(duration);
+
+		return () => {
+			if (timerRef.current) clearTimeout(timerRef.current);
+		};
+	}, [popup.key, duration, startTimer]);
+
+	// Hover handlers (Pause timer on hover, resume on leave)
+	const handleMouseEnter = () => {
+		isHoveredRef.current = true;
+		if (timerRef.current) {
+			clearTimeout(timerRef.current);
+			timerRef.current = null;
+		}
+		const elapsed = Date.now() - startTimeRef.current;
+		remainingTimeRef.current = Math.max(100, remainingTimeRef.current - elapsed);
+		setIsPaused(true);
+	};
+
+	const handleMouseLeave = () => {
+		isHoveredRef.current = false;
+		if (!isDraggingRef.current && !isDismissingRef.current) {
+			setIsPaused(false);
+			startTimeRef.current = Date.now();
+			startTimer(remainingTimeRef.current);
+		}
+	};
+
+	// Catch and slide right to remove handler
+	const handlePointerDown = (e) => {
+		if (e.button !== 0 && e.pointerType === "mouse") return;
+		// Prevent text selection or browser default dragging
+		e.preventDefault();
+
+		isDraggingRef.current = true;
+		setIsDragging(true);
+		dragStartXRef.current = e.clientX;
+		dragStartTimeRef.current = Date.now();
+
+		// Pause timer immediately when caught
+		if (timerRef.current) {
+			clearTimeout(timerRef.current);
+			timerRef.current = null;
+		}
+		const elapsed = Date.now() - startTimeRef.current;
+		remainingTimeRef.current = Math.max(100, remainingTimeRef.current - elapsed);
+		setIsPaused(true);
+
+		const onPointerMove = (moveEv) => {
+			if (!isDraggingRef.current || isDismissingRef.current) return;
+			const deltaX = moveEv.clientX - dragStartXRef.current;
+			if (deltaX < 0) {
+				// Rubberband resistance when pulling left
+				setDragX(Math.max(-20, deltaX * 0.15));
+			} else {
+				// 1:1 direct tracking when sliding right
+				setDragX(deltaX);
+			}
+		};
+
+		const onPointerUp = (upEv) => {
+			window.removeEventListener("pointermove", onPointerMove);
+			window.removeEventListener("pointerup", onPointerUp);
+			window.removeEventListener("pointercancel", onPointerUp);
+
+			if (!isDraggingRef.current) return;
+			isDraggingRef.current = false;
+			setIsDragging(false);
+
+			const totalDeltaX = upEv.clientX - dragStartXRef.current;
+			const elapsedMs = Math.max(1, Date.now() - dragStartTimeRef.current);
+			const velocity = totalDeltaX / elapsedMs;
+
+			// If swiped right past 50px OR flicked with velocity > 0.3 px/ms
+			if (totalDeltaX > 50 || (totalDeltaX > 20 && velocity > 0.3)) {
+				dismissToast();
+			} else {
+				// Snap back to 0
+				setDragX(0);
+				if (!isHoveredRef.current && !isDismissingRef.current) {
+					setIsPaused(false);
+					startTimeRef.current = Date.now();
+					startTimer(remainingTimeRef.current);
+				}
+			}
+		};
+
+		window.addEventListener("pointermove", onPointerMove, { passive: true });
+		window.addEventListener("pointerup", onPointerUp, { passive: true });
+		window.addEventListener("pointercancel", onPointerUp, { passive: true });
+	};
+
+	const opacity = isDismissing
+		? 0
+		: isDragging
+		? Math.max(0.1, 1 - Math.max(0, dragX) / 320)
+		: 1;
+
+	const transform = isDismissing
+		? "translate3d(140%, 0, 0)"
+		: isDragging
+		? `translate3d(${dragX}px, 0, 0)`
+		: dragX !== 0
+		? "translate3d(0, 0, 0)"
+		: undefined;
+
+	const transition = isDragging
+		? "none"
+		: isDismissing
+		? "transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease"
+		: "transform 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.25), opacity 0.2s ease, box-shadow 0.25s ease";
+
+	return (
+		<div
+			className={`user-not-select popup mac-toast ${popup.type || "info"} ${
+				isPaused ? "popup-paused" : ""
+			} ${isDragging ? "popup-dragging" : ""} ${isDismissing ? "popup-dismissing" : ""}`}
+			style={{
+				transform,
+				opacity,
+				transition,
+				cursor: isDragging ? "grabbing" : "grab"
+			}}
+			onMouseEnter={handleMouseEnter}
+			onMouseLeave={handleMouseLeave}
+			onPointerDown={handlePointerDown}
+			role="alert"
+			aria-live="polite"
+		>
+			<div className="popup-message-wrap">
+				<p className="popup-message">{popup.message}</p>
+			</div>
+			<div
+				className="popup-progress"
+				style={{
+					animationDuration: `${duration}ms`,
+					animationPlayState: isPaused ? "paused" : "running"
+				}}
+			/>
+		</div>
+	);
+}
+
 class Methods {
+        hexToRgb(hex) {
+                if (!hex) return "71, 217, 168";
+                hex = hex.replace("#", "").trim();
+                if (hex.length === 3) {
+                        hex = hex.split("").map(ch => ch + ch).join("");
+                }
+                const num = parseInt(hex.slice(0, 6), 16);
+                if (isNaN(num)) return "71, 217, 168";
+                const r = (num >> 16) & 255;
+                const g = (num >> 8) & 255;
+                const b = num & 255;
+                return `${r}, ${g}, ${b}`;
+        }
+
+        getThemeColor() {
+                try {
+                        const local = localStorage.getItem("themecolor");
+                        if (local) return local;
+                        const cookieTheme = this.getCookie("themecolor");
+                        if (cookieTheme) return cookieTheme;
+                        const admindata = this.getCookie("admindata");
+                        if (admindata) {
+                                const parsed = JSON.parse(admindata);
+                                if (parsed?.themecolor) return parsed.themecolor;
+                        }
+                        const localAdmin = localStorage.getItem("admindata");
+                        if (localAdmin) {
+                                const parsed = JSON.parse(localAdmin);
+                                if (parsed?.themecolor) return parsed.themecolor;
+                        }
+                } catch (e) {}
+                return Config.themeColors && Config.themeColors.length > 0 ? Config.themeColors[0] : "#47d9a8";
+        }
+
+        applyThemeColor(color) {
+                const themeColor = color || this.getThemeColor();
+                const rgb = this.hexToRgb(themeColor);
+                if (typeof document !== "undefined" && document.documentElement) {
+                        document.documentElement.style.setProperty("--theme-color", themeColor);
+                        document.documentElement.style.setProperty("--theme-color-rgb", rgb);
+                }
+                return themeColor;
+        }
+
+        getThemeMode() {
+                try {
+                        const local = localStorage.getItem("themeMode") || localStorage.getItem("thememode");
+                        if (local) return local.toLowerCase() === "light" ? "white" : local.toLowerCase();
+                        const cookieTheme = this.getCookie("themeMode") || this.getCookie("thememode");
+                        if (cookieTheme) return cookieTheme.toLowerCase() === "light" ? "white" : cookieTheme.toLowerCase();
+                        const admindata = this.getCookie("admindata");
+                        if (admindata) {
+                                const parsed = JSON.parse(admindata);
+                                if (parsed?.thememode) return parsed.thememode.toLowerCase() === "light" ? "white" : parsed.thememode.toLowerCase();
+                        }
+                        const localAdmin = localStorage.getItem("admindata");
+                        if (localAdmin) {
+                                const parsed = JSON.parse(localAdmin);
+                                if (parsed?.thememode) return parsed.thememode.toLowerCase() === "light" ? "white" : parsed.thememode.toLowerCase();
+                        }
+                } catch (e) {}
+                return "dark";
+        }
+
+        applyThemeMode(mode) {
+                let themeMode = mode || this.getThemeMode();
+                if (themeMode === "light") themeMode = "white";
+                if (typeof document !== "undefined") {
+                        if (document.documentElement) {
+                                document.documentElement.setAttribute("data-theme", themeMode);
+                        }
+                        if (document.body) {
+                                document.body.setAttribute("data-theme", themeMode);
+                                if (themeMode === "white") {
+                                        document.body.classList.add("white-theme");
+                                        document.body.classList.remove("dark-theme");
+                                } else {
+                                        document.body.classList.add("dark-theme");
+                                        document.body.classList.remove("white-theme");
+                                }
+                        }
+                }
+                return themeMode;
+        }
+
         isPermissionBypassPath(pathname = "") {
                 const bypassPaths = new Set([
                         "/",
@@ -512,44 +785,24 @@ class Methods {
         // Popup
         showPopup(setPopup, popupTimerRef, message, type = "error", duration = 5000) {
                 const uniqueKey = Date.now();
-                setPopup({ message, type, visible: true, key: uniqueKey });
-                if (popupTimerRef?.current) clearTimeout(popupTimerRef.current);
-                popupTimerRef.current = setTimeout(() => {
-                        setPopup((prev) => ({ ...prev, visible: false }));
-                }, duration);
+                if (popupTimerRef?.current) {
+                        clearTimeout(popupTimerRef.current);
+                        popupTimerRef.current = null;
+                }
+                setPopup({ message, type, visible: true, key: uniqueKey, duration });
         }
 
         hidePopup(setPopup, popupTimerRef) {
-                if (popupTimerRef?.current) clearTimeout(popupTimerRef.current);
-
+                if (popupTimerRef?.current) {
+                        clearTimeout(popupTimerRef.current);
+                        popupTimerRef.current = null;
+                }
                 setPopup((prev) => ({ ...prev, visible: false }));
         }
 
         renderPopup(popup, onClose) {
-                const getIcon = () => {
-                        switch (popup.type) {
-                                case "success": return "check_circle";
-                                case "error": return "error";
-                                case "info": return "info";
-                                default: return "notifications";
-                        }
-                };
-
-                return (
-                        popup.visible && (
-                                <div className={`user-not-select popup ${popup.type}`} key={popup.key}>
-                                        <span className="material-symbols-outlined popup-icon">
-                                                {getIcon()}
-                                        </span>
-                                        <div style={{ flex: 1 }}>{popup.message}</div>
-                                        <span
-                                                className="material-symbols-outlined close-icon"
-                                                onClick={onClose}
-                                        >close</span>
-                                        <div className="popup-progress"></div>
-                                </div>
-                        )
-                );
+                if (!popup || !popup.visible) return null;
+                return <ToastNotification key={popup.key} popup={popup} onClose={onClose} />;
         }
 
         renderBillViewer(billUrl, onClose) {
@@ -872,7 +1125,7 @@ class Methods {
                                                                                         style={{
                                                                                                 transform: timeRangeDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                                                                                                 transition: "transform 0.3s ease",
-                                                                                                color: "#47d9a8",
+                                                                                                color: "var(--theme-color)",
                                                                                         }}
                                                                                 >
                                                                                         keyboard_arrow_right
@@ -1113,8 +1366,8 @@ class Methods {
         getSortIcon(field, currentSortBy, currentSortOrder) {
                 const isAsc = currentSortBy === field && currentSortOrder === 1;   // A -> Z
                 const isDesc = currentSortBy === field && currentSortOrder === -1; // Z -> A
-                const downColor = isAsc ? "#47d9a8" : "#1e1e1e"; // bottom face arrow for A -> Z
-                const upColor = isDesc ? "#47d9a8" : "#1e1e1e";   // top face arrow for Z -> A
+                const downColor = isAsc ? "var(--theme-color)" : "#1e1e1e"; // bottom face arrow for A -> Z
+                const upColor = isDesc ? "var(--theme-color)" : "#1e1e1e";   // top face arrow for Z -> A
 
                 return (
                         <span className="sort-icon-arrows" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", verticalAlign: "middle", cursor: "pointer", marginLeft: "4px" }}>
@@ -1147,3 +1400,22 @@ class Methods {
 }
 
 export default Methods;
+
+
+// Auto-apply initial theme color immediately on script evaluation
+if (typeof window !== "undefined") {
+        try {
+                const saved = localStorage.getItem("themecolor") || (() => {
+                        try {
+                                const adm = localStorage.getItem("admindata");
+                                return adm ? JSON.parse(adm).themecolor : null;
+                        } catch (e) { return null; }
+                })() || "#47d9a8";
+                const num = parseInt(saved.replace("#", "").slice(0, 6), 16);
+                if (!isNaN(num)) {
+                        const r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+                        document.documentElement.style.setProperty("--theme-color", saved);
+                        document.documentElement.style.setProperty("--theme-color-rgb", `${r}, ${g}, ${b}`);
+                }
+        } catch (e) {}
+}

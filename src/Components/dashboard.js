@@ -93,6 +93,17 @@ const getDateRangeFromPreset = (value) => {
 const RevenueTrendChart = ({ data }) => {
   const [hoveredDataKey, setHoveredDataKey] = useState(null);
   const [hiddenDataKeys, setHiddenDataKeys] = useState({ revenue: false, orders: false });
+  const [, setChartTheme] = useState(() => Config.themeColors[0]);
+
+  useEffect(() => {
+    const handleThemeChange = () => setChartTheme(Config.themeColors[0]);
+    window.addEventListener("themeColorChanged", handleThemeChange);
+    return () => window.removeEventListener("themeColorChanged", handleThemeChange);
+  }, []);
+
+  const colors = Config.themeColors;
+  const primaryThemeColor = colors[0];
+  const secondaryThemeColor = colors[1];
 
   const handleLegendMouseEnter = (o) => setHoveredDataKey(o.dataKey);
   const handleLegendMouseLeave = () => setHoveredDataKey(null);
@@ -111,7 +122,7 @@ const RevenueTrendChart = ({ data }) => {
               style={{
                 display: "flex", alignItems: "center", marginRight: 20, cursor: "pointer",
                 opacity: isHidden ? 0.4 : 1,
-                color: "#bdeedd", fontWeight: 600, fontSize: 13,
+                color: "#e5e7eb", fontWeight: 600, fontSize: 13,
                 transition: "opacity 0.2s"
               }}
               onMouseEnter={() => handleLegendMouseEnter(entry)}
@@ -151,30 +162,30 @@ const RevenueTrendChart = ({ data }) => {
       <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 10, bottom: shouldRotate ? 10 : 0 }}>
         <defs>
           <linearGradient id="mcRevenueGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={Config.themeColors[0]} stopOpacity={0.45} />
-            <stop offset="95%" stopColor={Config.themeColors[0]} stopOpacity={0.02} />
+            <stop offset="5%" stopColor={primaryThemeColor} stopOpacity={0.45} />
+            <stop offset="95%" stopColor={primaryThemeColor} stopOpacity={0.02} />
           </linearGradient>
           <linearGradient id="mcOrdersGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={Config.themeColors[1]} stopOpacity={0.45} />
-            <stop offset="95%" stopColor={Config.themeColors[1]} stopOpacity={0.02} />
+            <stop offset="5%" stopColor={secondaryThemeColor} stopOpacity={0.45} />
+            <stop offset="95%" stopColor={secondaryThemeColor} stopOpacity={0.02} />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(71, 217, 168, 0.14)" />
+        <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--theme-color-rgb), 0.14)" />
         <XAxis
           dataKey="label"
-          stroke="#bdeedd"
+          stroke="#9ca3af"
           interval={0}
           angle={shouldRotate ? -45 : 0}
           textAnchor={shouldRotate ? "end" : "middle"}
           height={shouldRotate ? 65 : 30}
-          tick={{ fill: "#bdeedd", fontSize: shouldRotate ? (chartData.length > 20 ? 10 : 11) : 12 }}
+          tick={{ fill: "#9ca3af", fontSize: shouldRotate ? (chartData.length > 20 ? 10 : 11) : 12 }}
           dx={shouldRotate ? -4 : 0}
           dy={shouldRotate ? 4 : 0}
         />
-        <YAxis yAxisId="left" stroke="#bdeedd" />
-        <YAxis yAxisId="right" orientation="right" stroke={Config.themeColors[1]} />
+        <YAxis yAxisId="left" stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
+        <YAxis yAxisId="right" orientation="right" stroke={secondaryThemeColor} tick={{ fill: secondaryThemeColor }} />
         <Tooltip
-          contentStyle={{ background: "#11211c", border: "1px solid #47d9a8", borderRadius: 8 }}
+          contentStyle={{ background: "rgba(18, 22, 28, 0.95)", border: "1px solid var(--theme-color)", borderRadius: 8, color: "#f1f5f9" }}
         />
         <Legend content={renderLegend} verticalAlign="bottom" />
         <Area
@@ -182,7 +193,7 @@ const RevenueTrendChart = ({ data }) => {
           type="monotone"
           dataKey="revenue"
           name="Revenue"
-          stroke={Config.themeColors[0]}
+          stroke={primaryThemeColor}
           fill="url(#mcRevenueGradient)"
           strokeWidth={2.5}
           activeDot={hiddenDataKeys.revenue ? false : { r: 6 }}
@@ -193,7 +204,7 @@ const RevenueTrendChart = ({ data }) => {
           type="monotone"
           dataKey="orders"
           name="Orders"
-          stroke={Config.themeColors[1]}
+          stroke={secondaryThemeColor}
           fill="url(#mcOrdersGradient)"
           strokeWidth={2.5}
           activeDot={hiddenDataKeys.orders ? false : { r: 6 }}
@@ -223,7 +234,7 @@ const RevenueTrendTable = ({ data }) => {
           {data.map((row, idx) => (
             <tr key={idx}>
               <td style={{ color: "#edf9f5", fontWeight: 500 }}>{row.date || row.label || row.name}</td>
-              <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 600 }}>
+              <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 600 }}>
                 {Number(row.orders || 0).toLocaleString('en-IN')}
               </td>
               <td style={{ textAlign: "right", color: "#d6f6ed", fontWeight: 600 }}>
@@ -234,11 +245,11 @@ const RevenueTrendTable = ({ data }) => {
         </tbody>
         <tfoot>
           <tr className="mc-table-total-row">
-            <td style={{ color: "#47d9a8", fontWeight: 700 }}>Total</td>
-            <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 700 }}>
+            <td style={{ color: "var(--theme-color)", fontWeight: 700 }}>Total</td>
+            <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 700 }}>
               {totalOrders.toLocaleString('en-IN')}
             </td>
-            <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 700 }}>
+            <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 700 }}>
               ₹{totalRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </td>
           </tr>
@@ -278,13 +289,13 @@ const PaymentMethodTable = ({ data }) => {
                         backgroundColor: Config.themeColors[idx % Config.themeColors.length]
                       }}
                     />
-                    <span style={{ color: "#edf9f5", fontWeight: 500 }}>{row.name}</span>
+                    <span style={{ color: "#f1f5f9", fontWeight: 500 }}>{row.name}</span>
                   </span>
                 </td>
-                <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 600 }}>
+                <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 600 }}>
                   {Number(row.value || 0).toLocaleString('en-IN')}
                 </td>
-                <td style={{ textAlign: "right", color: "#d6f6ed" }}>
+                <td style={{ textAlign: "right", color: "#cbd5e1" }}>
                   {percentage}%
                 </td>
               </tr>
@@ -293,11 +304,11 @@ const PaymentMethodTable = ({ data }) => {
         </tbody>
         <tfoot>
           <tr className="mc-table-total-row">
-            <td style={{ color: "#47d9a8", fontWeight: 700 }}>Total</td>
-            <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 700 }}>
+            <td style={{ color: "var(--theme-color)", fontWeight: 700 }}>Total</td>
+            <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 700 }}>
               {totalCount.toLocaleString('en-IN')}
             </td>
-            <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 700 }}>100.0%</td>
+            <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 700 }}>100.0%</td>
           </tr>
         </tfoot>
       </table>
@@ -334,13 +345,13 @@ const ServiceTypeTable = ({ data }) => {
                         backgroundColor: Config.themeColors[idx % Config.themeColors.length]
                       }}
                     />
-                    <span style={{ color: "#edf9f5", fontWeight: 500 }}>{row.name}</span>
+                    <span style={{ color: "#f1f5f9", fontWeight: 500 }}>{row.name}</span>
                   </span>
                 </td>
-                <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 600 }}>
+                <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 600 }}>
                   {Number(row.value || 0).toLocaleString('en-IN')}
                 </td>
-                <td style={{ textAlign: "right", color: "#d6f6ed" }}>
+                <td style={{ textAlign: "right", color: "#cbd5e1" }}>
                   {percentage}%
                 </td>
               </tr>
@@ -349,11 +360,11 @@ const ServiceTypeTable = ({ data }) => {
         </tbody>
         <tfoot>
           <tr className="mc-table-total-row">
-            <td style={{ color: "#47d9a8", fontWeight: 700 }}>Total</td>
-            <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 700 }}>
+            <td style={{ color: "var(--theme-color)", fontWeight: 700 }}>Total</td>
+            <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 700 }}>
               {totalCount.toLocaleString('en-IN')}
             </td>
-            <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 700 }}>100.0%</td>
+            <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 700 }}>100.0%</td>
           </tr>
         </tfoot>
       </table>
@@ -386,18 +397,18 @@ const TopSellingItemsTable = ({ data }) => {
                     width: "24px",
                     height: "24px",
                     borderRadius: "6px",
-                    background: idx < 3 ? "rgba(71, 217, 168, 0.25)" : "rgba(255, 255, 255, 0.06)",
-                    color: idx < 3 ? "#47d9a8" : "#aaa",
+                    background: idx < 3 ? "rgba(var(--theme-color-rgb), 0.25)" : "rgba(255, 255, 255, 0.06)",
+                    color: idx < 3 ? "var(--theme-color)" : "#aaa",
                     fontWeight: 700,
                     fontSize: "12px",
-                    border: idx < 3 ? "1px solid rgba(71, 217, 168, 0.5)" : "1px solid rgba(255, 255, 255, 0.1)"
+                    border: idx < 3 ? "1px solid rgba(var(--theme-color-rgb), 0.5)" : "1px solid rgba(255, 255, 255, 0.1)"
                   }}
                 >
                   {idx + 1}
                 </span>
               </td>
-              <td style={{ fontWeight: 600, color: "#edf9f5" }}>{row.name}</td>
-              <td style={{ textAlign: "right", color: "#47d9a8", fontWeight: 700 }}>
+              <td style={{ fontWeight: 600, color: "#f1f5f9" }}>{row.name}</td>
+              <td style={{ textAlign: "right", color: "var(--theme-color)", fontWeight: 700 }}>
                 {Number(row.orders || row.value || 0).toLocaleString('en-IN')}
               </td>
             </tr>
@@ -543,7 +554,7 @@ const ChartCard = ({ title, globalTimeRangeKey, globalDateRange, apiMethod, rend
                 style={{
                   transform: dropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                   transition: "transform 0.3s ease",
-                  color: "#47d9a8",
+                  color: "var(--theme-color)",
                 }}
               >
                 keyboard_arrow_right
@@ -603,6 +614,13 @@ const Dashboard = () => {
   const [timeRangeDropdownOpen, setTimeRangeDropdownOpen] = useState(false);
   const [dateRange, setDateRange] = useState(() => getDateRangeFromPreset("this_week"));
   const [globalRefreshTrigger, setGlobalRefreshTrigger] = useState(0);
+  const [, setDashboardTheme] = useState(() => Config.themeColors[0]);
+
+  useEffect(() => {
+    const handleThemeChange = () => setDashboardTheme(Config.themeColors[0]);
+    window.addEventListener("themeColorChanged", handleThemeChange);
+    return () => window.removeEventListener("themeColorChanged", handleThemeChange);
+  }, []);
 
   const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
@@ -695,7 +713,7 @@ const Dashboard = () => {
                   style={{
                     transform: timeRangeDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
                     transition: "transform 0.3s ease",
-                    color: "#47d9a8",
+                    color: "var(--theme-color)",
                   }}
                 >
                   keyboard_arrow_right
@@ -805,21 +823,21 @@ const Dashboard = () => {
                 renderContent={(data) => (
                   <ResponsiveContainer width="100%" height={260}>
                     <BarChart data={data}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(71, 217, 168, 0.14)" />
-                      <XAxis dataKey="name" stroke="#bdeedd" />
-                      <YAxis stroke="#bdeedd" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--theme-color-rgb), 0.14)" />
+                      <XAxis dataKey="name" stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
+                      <YAxis stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
                       <Tooltip
-                        cursor={{ fill: "rgba(71, 217, 168, 0.07)" }}
+                        cursor={{ fill: "rgba(var(--theme-color-rgb), 0.07)" }}
                         contentStyle={{
-                          background: "rgba(17, 33, 28, 0.95)",
-                          border: "1px solid rgba(71, 217, 168, 0.3)",
+                          background: "rgba(18, 22, 28, 0.95)",
+                          border: "1px solid rgba(var(--theme-color-rgb), 0.3)",
                           borderRadius: 12,
                           padding: "10px 15px",
                           boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
                           backdropFilter: "blur(8px)",
                         }}
-                        labelStyle={{ color: "#47d9a8", fontWeight: 700, marginBottom: 4 }}
-                        itemStyle={{ color: "#bdeedd", fontWeight: 600 }}
+                        labelStyle={{ color: "var(--theme-color)", fontWeight: 700, marginBottom: 4 }}
+                        itemStyle={{ color: "#e5e7eb", fontWeight: 600 }}
                         formatter={(value, name) => [value, "Count"]}
                       />
                       <Bar dataKey="value" radius={[8, 8, 0, 0]}>
@@ -855,21 +873,21 @@ const Dashboard = () => {
                 renderContent={(data) => (
                   <ResponsiveContainer width="100%" height={320}>
                     <BarChart data={data} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(71, 217, 168, 0.14)" />
-                      <XAxis type="number" stroke="#bdeedd" />
-                      <YAxis dataKey="name" type="category" stroke="#bdeedd" tick={{ fontSize: 11 }} width={90} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--theme-color-rgb), 0.14)" />
+                      <XAxis type="number" stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
+                      <YAxis dataKey="name" type="category" stroke="#9ca3af" tick={{ fill: "#9ca3af", fontSize: 11 }} width={90} />
                       <Tooltip
-                        cursor={{ fill: "rgba(71, 217, 168, 0.07)" }}
+                        cursor={{ fill: "rgba(var(--theme-color-rgb), 0.07)" }}
                         contentStyle={{
-                          background: "rgba(17, 33, 28, 0.95)",
-                          border: "1px solid rgba(71, 217, 168, 0.3)",
+                          background: "rgba(18, 22, 28, 0.95)",
+                          border: "1px solid rgba(var(--theme-color-rgb), 0.3)",
                           borderRadius: 12,
                           padding: "10px 15px",
                           boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
                           backdropFilter: "blur(8px)",
                         }}
-                        labelStyle={{ color: "#47d9a8", fontWeight: 700, marginBottom: 4 }}
-                        itemStyle={{ color: "#bdeedd", fontWeight: 600 }}
+                        labelStyle={{ color: "var(--theme-color)", fontWeight: 700, marginBottom: 4 }}
+                        itemStyle={{ color: "#e5e7eb", fontWeight: 600 }}
                         formatter={(value) => [value, "Orders Sold"]}
                       />
                       <Bar dataKey="orders" radius={[0, 8, 8, 0]}>

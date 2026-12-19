@@ -3,13 +3,13 @@
         height: 60px;
         object-fit: cover;
         border-radius: 8px;
-        border: 1px solid rgba(71, 217, 168, 0.3);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.3);
         transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .food-img-preview:hover {
         transform: scale(1.1);
-        box-shadow: 0 0 10px rgba(71, 217, 168, 0.4);
+        box-shadow: 0 0 10px rgba(var(--theme-color-rgb), 0.4);
         z-index: 2;
         position: relative;
 }
@@ -19,6 +19,6 @@
         max-width: 350px;
         border-radius: 12px;
         margin-bottom: 15px;
-        border: 1px solid #47d9a8;
-        box-shadow: 0 0 20px #47d9a8;
+        border: 1px solid var(--theme-color);
+        box-shadow: 0 0 20px var(--theme-color);
 }
