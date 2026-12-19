@@ -33,8 +33,9 @@ function MenuManager() {
         // Add these with your other state declarations
         const [actionMenu, setActionMenu] = useState({
                 open: false,
-                employee: null,
+                menu: null,
                 position: "bottom-right",
+                style: {},
                 isClosing: false
         });
 
@@ -44,7 +45,7 @@ function MenuManager() {
                         setTimeout(() => {
                                 setActionMenu((current) => {
                                         if (current.isClosing) {
-                                                return { open: false, employee: null, position: "bottom-right", isClosing: false };
+                                                return { open: false, menu: null, position: "bottom-right", style: {}, isClosing: false };
                                         }
                                         return current;
                                 });
@@ -114,8 +115,16 @@ function MenuManager() {
                         }
                 };
 
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
                 document.addEventListener("mousedown", handleClickOutside);
-                return () => document.removeEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
         }, []);
 
         useEffect(() => {
@@ -336,16 +345,16 @@ function MenuManager() {
         // Add this function before your return statement
         const openActionMenu = (e, menu) => {
                 e.stopPropagation();
-                const position = Method.getActionMenuPosition(e.currentTarget);
+                const { position, style } = Method.getActionMenuPosition(e.currentTarget);
 
                 setActionMenu((prev) => {
-                        const isSame = (prev.open || prev.isClosing) && prev.employee?._id === menu?._id;
+                        const isSame = (prev.open || prev.isClosing) && prev.menu?._id === menu?._id;
                         if (isSame) {
                                 if (!prev.isClosing) {
                                         setTimeout(() => {
                                                 setActionMenu((current) => {
                                                         if (current.isClosing) {
-                                                                return { open: false, employee: null, position: "bottom-right", isClosing: false };
+                                                                return { open: false, menu: null, position: "bottom-right", style: {}, isClosing: false };
                                                         }
                                                         return current;
                                                 });
@@ -354,7 +363,7 @@ function MenuManager() {
                                 }
                                 return prev;
                         } else {
-                                return { open: true, employee: menu, position, isClosing: false };
+                                return { open: true, menu: menu, position, style, isClosing: false };
                         }
                 });
         };
@@ -455,9 +464,8 @@ function MenuManager() {
                                                                                                                         </span>
                                                                                                                 </button>
 
-                                                                                                                {actionMenu.open &&
-                                                                                                                        actionMenu.employee?._id === menu._id && (
-                                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} >
+                                                                                                                {(actionMenu.open || actionMenu.isClosing) && actionMenu.menu?._id === menu._id && (
+                                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} style={actionMenu.style}>
                                                                                                                                         {canUpdate && (
                                                                                                                                                 <p className="action-menu-item" onClick={() => {
                                                                                                                                                         handleEdit(menu);

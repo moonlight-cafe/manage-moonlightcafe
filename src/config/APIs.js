@@ -33,6 +33,20 @@ axios.interceptors.request.use(
 // 🔄 Auto Update Cookie + Logout on 401
 axios.interceptors.response.use(
         (response) => {
+                const refreshedToken = response.headers?.token || response.headers?.key;
+                if (refreshedToken) {
+                        let authData = Method.getCookie("authdata");
+                        if (typeof authData === "string") {
+                                try { authData = JSON.parse(authData); } catch { authData = {}; }
+                        }
+                        if (authData && typeof authData === "object") {
+                                authData.token = refreshedToken;
+                                if (response.headers?.uid) authData.uid = response.headers.uid;
+                                if (response.headers?.unqkey) authData.uniqueid = response.headers.unqkey;
+                                Method.setCookie("authdata", authData);
+                        }
+                }
+
                 if (localStorage.getItem("admin_remember_me") === "true") {
                         const admindata = Method.getCookie("admindata");
                         if (admindata) {
@@ -54,7 +68,7 @@ axios.interceptors.response.use(
                                 const name = cookie.split("=")[0].trim();
                                 document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
                         });
-                        
+
                         if (window.location.pathname !== '/login') {
                                 window.location.href = `/login?page=${window.location.pathname}${window.location.search}`;
                         } else {
@@ -75,12 +89,16 @@ export default class APIs {
         async safePost(url, body = {}, headers = {}) {
                 try {
                         const response = await axios.post(`${Config.backendurl}${url}`, body, { headers });
-                        if (response.data.status === 200 && response.headers.token) {
-                                const authCookie = {
-                                        token: response.headers.token,
-                                        uid: response.headers.uid,
-                                        uniqueid: response.headers.unqkey,
-                                };
+                        const newToken = response.headers?.token || response.headers?.key;
+                        if (response.data.status === 200 && newToken) {
+                                let authCookie = Method.getCookie("authdata");
+                                if (typeof authCookie === "string") {
+                                        try { authCookie = JSON.parse(authCookie); } catch { authCookie = {}; }
+                                }
+                                if (!authCookie || typeof authCookie !== "object") authCookie = {};
+                                authCookie.token = newToken;
+                                if (response.headers?.uid) authCookie.uid = response.headers.uid;
+                                if (response.headers?.unqkey) authCookie.uniqueid = response.headers.unqkey;
                                 Method.setCookie("authdata", authCookie);
                         }
                         return { ...response.data, __headers: response.headers };
@@ -160,50 +178,57 @@ export default class APIs {
                 return result;
         }
 
-        		async LoginData(userdata) {
-		const result = await this.safePost("logindata", {});
-		if (result.status === 200) {
-			if (result.data && Object.keys(result.data).length > 0) {
-				Method.setCookie("admindata", result.data);
-				Method.setCookie("userdata", result.data);
-				localStorage.setItem("admindata", JSON.stringify(result.data));
-				localStorage.setItem("userdata", JSON.stringify(result.data));
-				sessionStorage.setItem("admindata", JSON.stringify(result.data));
-				sessionStorage.setItem("userdata", JSON.stringify(result.data));
+        async LoginData(userdata) {
+                const result = await this.safePost("logindata", {});
+                if (result.status === 200) {
+                        if (result.data && Object.keys(result.data).length > 0) {
+                                Method.setCookie("admindata", result.data);
+                                Method.setCookie("userdata", result.data);
+                                localStorage.setItem("admindata", JSON.stringify(result.data));
+                                localStorage.setItem("userdata", JSON.stringify(result.data));
+                                sessionStorage.setItem("admindata", JSON.stringify(result.data));
+                                sessionStorage.setItem("userdata", JSON.stringify(result.data));
 
-				if (result.data.darkmodeaccess !== undefined) {
-					Method.setCookie("theme", result.data.darkmodeaccess ? "dark" : "light");
-					localStorage.setItem("theme", result.data.darkmodeaccess ? "dark" : "light");
-					sessionStorage.setItem("theme", result.data.darkmodeaccess ? "dark" : "light");
-					window.dispatchEvent(new Event("themeChanged"));
-				}
-				if (result.data.hasUnreadNotifications !== undefined) {
-					window.dispatchEvent(new CustomEvent("unreadNotifUpdated", { detail: { hasUnread: result.data.hasUnreadNotifications } }));
-				}
-				window.dispatchEvent(new CustomEvent("adminDataUpdated", { detail: result.data }));
-			}
-			if (result.permission) {
-				Method.setPermissions(result.permission);
-				window.dispatchEvent(new CustomEvent("permissionsUpdated", { detail: result.permission }));
-			}
-			if (result.menus || result.menudata || result.menudetails) {
-				const menus = result.menus || result.menudata || result.menudetails || [];
-				Method.setCookie("menus", menus);
-				Method.setCookie("menudetails", menus);
-				localStorage.setItem("menus", JSON.stringify(menus));
-				localStorage.setItem("menudetails", JSON.stringify(menus));
-				sessionStorage.setItem("menus", JSON.stringify(menus));
-				sessionStorage.setItem("menudetails", JSON.stringify(menus));
-				window.dispatchEvent(new CustomEvent("menusUpdated", { detail: menus }));
-			}
-			if (result.bgimgs) {
-				Method.setCookie("backgroundimgs", result.bgimgs);
-				localStorage.setItem("backgroundimgs", JSON.stringify(result.bgimgs));
-				sessionStorage.setItem("backgroundimgs", JSON.stringify(result.bgimgs));
-			}
-		}
-		return result;
-	}
+                                if (result.data.themecolor) {
+                                        Method.applyThemeColor(result.data.themecolor);
+                                        Method.setCookie("themecolor", result.data.themecolor);
+                                        localStorage.setItem("themecolor", result.data.themecolor);
+                                        sessionStorage.setItem("themecolor", result.data.themecolor);
+                                        window.dispatchEvent(new CustomEvent("themeColorChanged", { detail: { themecolor: result.data.themecolor } }));
+                                }
+                                if (result.data.darkmodeaccess !== undefined) {
+                                        Method.setCookie("theme", result.data.darkmodeaccess ? "dark" : "light");
+                                        localStorage.setItem("theme", result.data.darkmodeaccess ? "dark" : "light");
+                                        sessionStorage.setItem("theme", result.data.darkmodeaccess ? "dark" : "light");
+                                        window.dispatchEvent(new Event("themeChanged"));
+                                }
+                                if (result.data.hasUnreadNotifications !== undefined) {
+                                        window.dispatchEvent(new CustomEvent("unreadNotifUpdated", { detail: { hasUnread: result.data.hasUnreadNotifications } }));
+                                }
+                                window.dispatchEvent(new CustomEvent("adminDataUpdated", { detail: result.data }));
+                        }
+                        if (result.permission) {
+                                Method.setPermissions(result.permission);
+                                window.dispatchEvent(new CustomEvent("permissionsUpdated", { detail: result.permission }));
+                        }
+                        if (result.menus || result.menudata || result.menudetails) {
+                                const menus = result.menus || result.menudata || result.menudetails || [];
+                                Method.setCookie("menus", menus);
+                                Method.setCookie("menudetails", menus);
+                                localStorage.setItem("menus", JSON.stringify(menus));
+                                localStorage.setItem("menudetails", JSON.stringify(menus));
+                                sessionStorage.setItem("menus", JSON.stringify(menus));
+                                sessionStorage.setItem("menudetails", JSON.stringify(menus));
+                                window.dispatchEvent(new CustomEvent("menusUpdated", { detail: menus }));
+                        }
+                        if (result.bgimgs) {
+                                Method.setCookie("backgroundimgs", result.bgimgs);
+                                localStorage.setItem("backgroundimgs", JSON.stringify(result.bgimgs));
+                                sessionStorage.setItem("backgroundimgs", JSON.stringify(result.bgimgs));
+                        }
+                }
+                return result;
+        }
 
         async DashboardCount(from, to) {
                 return await this.safePost("dashboard/count", { from, to });
@@ -274,6 +299,22 @@ export default class APIs {
                         };
 
                         Method.setCookie("admindata", updated);
+                }
+                return result;
+        }
+
+        async ChangeThemeMode(id, thememode) {
+                const normalized = thememode.toLowerCase() === "light" ? "white" : thememode.toLowerCase();
+                const result = await this.safePost("emp/theme-mode/update", { _id: id, thememode: normalized });
+                if (result.status === 200) {
+                        const admin = Method.getCookie("admindata");
+                        if (admin) {
+                                const updated = {
+                                        ...JSON.parse(admin),
+                                        thememode: normalized
+                                };
+                                Method.setCookie("admindata", updated);
+                        }
                 }
                 return result;
         }
@@ -394,6 +435,10 @@ export default class APIs {
                 return this.safeDelete(`table/remove`, { _id: id });
         }
 
+        AdminFreeTable(id) {
+                return this.safePost(`table/admin/free`, { _id: id });
+        }
+
         // 👤 CUSTOMER
         fetchCustomerDetails(pageno = 1, pagelimit = 20, sort = { number: 1 }, filter = {}, projection = {}, searchtext = "") {
                 return this.safePost(`customer/list`, {
@@ -450,6 +495,10 @@ export default class APIs {
 
         UpdateEmployees(payload) {
                 return this.safePost(`employee/update`, payload);
+        }
+
+        UpdateEmployeeThemeColor(payload) {
+                return this.safePost(`emp/theme/update`, payload);
         }
 
         UpdateProfile(payload) {

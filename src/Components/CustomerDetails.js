@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Navbar from "./Navbar";
 import { Method, API, Config } from "../config/Init.js";
+import "./OrderHistory.css";
 import "./CustomerDetails.css";
 import { useNavigate } from "react-router-dom";
 
@@ -85,8 +86,16 @@ function CustomerDetails() {
 			}
 		};
 
+		const handleScroll = () => {
+			closeActionMenu();
+		};
+
 		document.addEventListener("mousedown", handleClickOutside);
-		return () => document.removeEventListener("mousedown", handleClickOutside);
+		window.addEventListener("scroll", handleScroll, true);
+		return () => {
+			document.removeEventListener("mousedown", handleClickOutside);
+			window.removeEventListener("scroll", handleScroll, true);
+		};
 	}, []);
 
 	const handleRefresh = () => {
@@ -325,26 +334,24 @@ function CustomerDetails() {
 
 				{/* Customer Details Summary Modal */}
 				{showDetailsModal && (
-					<div className={`modal-overlay user-not-select ${isDetailsModalClosing ? "fade-out" : ""}`} onClick={handleCloseDetailsModal}>
+					<div className="modal-overlay user-not-select" onClick={handleCloseDetailsModal}>
 						<div
-							className={`modal-content-select customer-summary-modal ${isDetailsModalClosing ? "fade-out" : ""}`}
+							className={`modal-content-select width-60 order-modal ${isDetailsModalClosing ? "fade-out" : ""}`}
+							style={{ maxHeight: "90vh", overflowY: "auto" }}
 							onClick={(e) => e.stopPropagation()}
 						>
-							<div className="cust-modal-header-fixed">
-								<h3 className="modal-title">Customer Details</h3>
-								<button className="sidebar-close-btn user-not-select" onClick={handleCloseDetailsModal}>
-									<span className="material-symbols-outlined fs-20">close</span>
-								</button>
-							</div>
+							<button className="sidebar-close-btn" onClick={handleCloseDetailsModal}>
+								<span className="material-symbols-outlined fs-20">close</span>
+							</button>
 
-							<div className="cust-modal-scroll-body">
+							<h3 className="modal-title">Customer Details</h3>
 
 							{modalDetailsLoading ? (
-								<div className="cust-modal-loader">
+								<div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "60px 0" }}>
 									{Method.showLoader()}
 								</div>
 							) : customerSummary ? (
-								<>
+								<div className="cust-modal-body">
 									{/* Customer Profile Header */}
 									<div className="cust-profile-card">
 										<div className="cust-profile-avatar">
@@ -353,19 +360,22 @@ function CustomerDetails() {
 										<div className="cust-profile-info ml-10">
 											<div className="cust-profile-name-row">
 												<h4 className="cust-profile-name">{customerSummary.customer?.name || "Customer"}</h4>
-												<span className="cust-id-badge">ID: {customerSummary.customer?.uniqueid || "-"}</span>
 											</div>
 											<div className="cust-profile-meta-grid mt-10">
-												<div className="cust-meta-item">
+												<div className="cust-meta-item cust-id-badge">
+													<span className="material-symbols-outlined">tag</span>
+													<span>{customerSummary.customer?.uniqueid || "-"}</span>
+												</div>
+												<div className="cust-meta-item cust-id-badge">
 													<span className="material-symbols-outlined">call</span>
 													<span>{customerSummary.customer?.number || "No phone"}</span>
 												</div>
-												<div className="cust-meta-item">
+												<div className="cust-meta-item cust-id-badge">
 													<span className="material-symbols-outlined">mail</span>
 													<span>{customerSummary.customer?.email || "No email"}</span>
 												</div>
 												{customerSummary.customer?.create_at && (
-													<div className="cust-meta-item">
+													<div className="cust-meta-item cust-id-badge">
 														<span className="material-symbols-outlined">calendar_today</span>
 														<span>Joined: {Method.formatDate(customerSummary.customer.create_at)}</span>
 													</div>
@@ -514,9 +524,8 @@ function CustomerDetails() {
 											</div>
 										)}
 									</div>
-								</>
+								</div>
 							) : null}
-							</div>
 						</div>
 					</div>
 				)}

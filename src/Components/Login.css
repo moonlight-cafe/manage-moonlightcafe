@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-    --primary: #47d9a8;
+    --primary: var(--theme-color);
     --text-muted: rgba(255, 255, 255, 0.7);
 }
 
@@ -23,7 +23,7 @@
 /* Left Branding Panel */
 .auth-left-panel {
     flex: 1.1;
-    background: radial-gradient(circle at top left, rgba(71, 217, 168, 0.15), transparent),
+    background: radial-gradient(circle at top left, rgba(var(--theme-color-rgb), 0.15), transparent),
         radial-gradient(circle at bottom right, rgba(30, 30, 30, 0.8), #0a0a0a);
     display: flex;
     flex-direction: column;
@@ -70,7 +70,7 @@
 
 .auth-logo-sq {
     width: 160px;
-    filter: drop-shadow(0 0 30px rgba(71, 217, 168, 0.3));
+    filter: drop-shadow(0 0 30px rgba(var(--theme-color-rgb), 0.3));
     animation: float 6s ease-in-out infinite;
 }
 
@@ -188,21 +188,21 @@
 .auth-input-group input:focus {
     outline: none;
     border-color: var(--primary);
-    background: rgba(71, 217, 168, 0.05);
-    box-shadow: 0 0 15px rgba(71, 217, 168, 0.2);
+    background: rgba(var(--theme-color-rgb), 0.05);
+    box-shadow: 0 0 15px rgba(var(--theme-color-rgb), 0.2);
 }
 
 .auth-input-group input::placeholder {
-    color: rgba(71, 217, 168, 0.5);
+    color: rgba(var(--theme-color-rgb), 0.5);
 }
 
 .auth-input-group input:-webkit-autofill,
 .auth-input-group input:-webkit-autofill:hover,
 .auth-input-group input:-webkit-autofill:focus,
 .auth-input-group input:-webkit-autofill:active {
-    background-color: rgba(71, 217, 168, 0.1) !important;
-    -webkit-box-shadow: 0 0 0 1000px rgba(71, 217, 168, 0.1) inset !important;
-    -webkit-text-fill-color: #47d9a8 !important;
+    background-color: rgba(var(--theme-color-rgb), 0.1) !important;
+    -webkit-box-shadow: 0 0 0 1000px rgba(var(--theme-color-rgb), 0.1) inset !important;
+    -webkit-text-fill-color: var(--theme-color) !important;
     transition: background-color 5000s ease-in-out 0s;
 }
 

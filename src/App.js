@@ -26,9 +26,6 @@ const Notification = lazy(() => import('./Components/Notification.js'));
 const CustomerDetails = lazy(() => import('./Components/CustomerDetails.js'));
 const PaymentVerify = lazy(() => import('./Components/PaymentVerify.js'));
 const OrderHistory = lazy(() => import('./Components/OrderHistory.js'));
-const ResetPassword = lazy(() => import('./Components/ResetPassword.js'));
-const VerifyOTP = lazy(() => import('./Components/VerifyOTP.js'));
-const Verify2FA = lazy(() => import('./Components/Verify2FA.js'));
 const Background = lazy(() => import('./Components/Background.js'));
 
 function ProtectedRoute({ children }) {
@@ -72,6 +69,28 @@ function App() {
     window.addEventListener("beforeunload", logoutOnClose);
 
     return () => window.removeEventListener("beforeunload", logoutOnClose);
+  }, []);
+
+  useEffect(() => {
+    Method.applyThemeColor();
+    Method.applyThemeMode();
+    const handleColorChange = (e) => {
+      if (e?.detail?.themecolor) {
+        Method.applyThemeColor(e.detail.themecolor);
+      }
+    };
+    const handleModeChange = (e) => {
+      const mode = e?.detail?.themeMode || e?.detail?.thememode;
+      if (mode) {
+        Method.applyThemeMode(mode);
+      }
+    };
+    window.addEventListener("themeColorChanged", handleColorChange);
+    window.addEventListener("themeModeChanged", handleModeChange);
+    return () => {
+      window.removeEventListener("themeColorChanged", handleColorChange);
+      window.removeEventListener("themeModeChanged", handleModeChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -123,9 +142,6 @@ function App() {
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notification /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute><OrderHistory /></ProtectedRoute>} />
-          <Route path="/verify/otp" element={<VerifyOTP />} />
-          <Route path="/verify/2fa" element={<Verify2FA />} />
-          <Route path="/reset/password" element={<ResetPassword />} />
           <Route path="/shift/time" element={<ProtectedRoute><ShiftTime /></ProtectedRoute>} />
           <Route path="/shift/assign" element={<ProtectedRoute><ShiftAssign /></ProtectedRoute>} />
           <Route path="/verify_payment" element={<ProtectedRoute><PaymentVerify /></ProtectedRoute>} />

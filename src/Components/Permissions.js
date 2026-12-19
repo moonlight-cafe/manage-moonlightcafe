@@ -287,7 +287,7 @@ function Permissions() {
 												style={{
 													transform: desktopRoleDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
 													transition: "transform 0.3s ease",
-													color: "#47d9a8",
+													color: "var(--theme-color)",
 												}}
 											>
 												keyboard_arrow_right
@@ -331,7 +331,7 @@ function Permissions() {
 												style={{
 													transform: desktopEmployeeDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
 													transition: "transform 0.3s ease",
-													color: "#47d9a8",
+													color: "var(--theme-color)",
 												}}
 											>
 												keyboard_arrow_right
@@ -404,7 +404,7 @@ function Permissions() {
 										style={{
 											transform: mobileRoleDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
 											transition: "transform 0.3s ease",
-											color: "#47d9a8",
+											color: "var(--theme-color)",
 										}}
 									>
 										keyboard_arrow_right
@@ -448,7 +448,7 @@ function Permissions() {
 										style={{
 											transform: mobileEmployeeDropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
 											transition: "transform 0.3s ease",
-											color: "#47d9a8",
+											color: "var(--theme-color)",
 										}}
 									>
 										keyboard_arrow_right

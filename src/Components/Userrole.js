@@ -33,6 +33,7 @@ function UserRole() {
                 open: false,
                 userroledata: null,
                 position: "bottom-right",
+                style: {},
                 isClosing: false
         });
 
@@ -42,7 +43,7 @@ function UserRole() {
                         setTimeout(() => {
                                 setActionMenu((current) => {
                                         if (current.isClosing) {
-                                                return { open: false, userroledata: null, position: "bottom-right", isClosing: false };
+                                                return { open: false, userroledata: null, position: "bottom-right", style: {}, isClosing: false };
                                         }
                                         return current;
                                 });
@@ -78,8 +79,16 @@ function UserRole() {
                         }
                 };
 
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
                 document.addEventListener("mousedown", handleClickOutside);
-                return () => document.removeEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
         }, []);
 
         const fetchTables = async (pageno = 1, reset = false, sort = { [sortBy]: sortOrder }, filter = {}, projection = {}, searchtext = "") => {
@@ -294,7 +303,7 @@ function UserRole() {
 
         const openActionMenu = (e, table) => {
                 e.stopPropagation();
-                const position = Method.getActionMenuPosition(e.currentTarget);
+                const { position, style } = Method.getActionMenuPosition(e.currentTarget);
 
                 setActionMenu((prev) => {
                         const isSame = (prev.open || prev.isClosing) && prev.userroledata?._id === table?._id;
@@ -303,7 +312,7 @@ function UserRole() {
                                         setTimeout(() => {
                                                 setActionMenu((current) => {
                                                         if (current.isClosing) {
-                                                                return { open: false, userroledata: null, position: "bottom-right", isClosing: false };
+                                                                return { open: false, userroledata: null, position: "bottom-right", style: {}, isClosing: false };
                                                         }
                                                         return current;
                                                 });
@@ -312,7 +321,7 @@ function UserRole() {
                                 }
                                 return prev;
                         } else {
-                                return { open: true, userroledata: table, position, isClosing: false };
+                                return { open: true, userroledata: table, position, style, isClosing: false };
                         }
                 });
         };
@@ -407,7 +416,7 @@ function UserRole() {
                                                                                                         </button>
 
                                                                                                         {(actionMenu.open || actionMenu.isClosing) && actionMenu.userroledata?._id === userroledata._id && (
-                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`}>
+                                                                                                                <div ref={actionMenuRef} className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} style={actionMenu.style}>
                                                                                                                         {canUpdate && (
                                                                                                                                 <p className="action-menu-item" onClick={() => {
                                                                                                                                         handleEdit(userroledata);

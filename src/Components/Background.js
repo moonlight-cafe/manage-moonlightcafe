@@ -58,8 +58,16 @@ function BackgroundManager() {
                         }
                 };
 
+                const handleScroll = () => {
+                        closeActionMenu();
+                };
+
                 document.addEventListener("mousedown", handleClickOutside);
-                return () => document.removeEventListener("mousedown", handleClickOutside);
+                window.addEventListener("scroll", handleScroll, true);
+                return () => {
+                        document.removeEventListener("mousedown", handleClickOutside);
+                        window.removeEventListener("scroll", handleScroll, true);
+                };
         }, []);
 
         // Update background images cookie with only active images
@@ -356,8 +364,7 @@ function BackgroundManager() {
                                                                                                                         </span>
                                                                                                                 </button>
 
-                                                                                                                {actionMenu.open &&
-                                                                                                                        actionMenu.item?._id === item._id && (
+                                                                                                                {(actionMenu.open || actionMenu.isClosing) && actionMenu.item?._id === item._id && (
                                                                                                                                 <div
                                                                                                                                         ref={actionMenuRef}
                                                                                                                                         className={`action-menu ${actionMenu.position} ${actionMenu.isClosing ? 'closing' : ''}`} style={actionMenu.style}

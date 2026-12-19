@@ -15,6 +15,7 @@ function TopNavbar({ toggleMobileMenu }) {
         const [notifLoading, setNotifLoading] = useState(false);
         const [currentTime, setCurrentTime] = useState(new Date());
         const [darkMode, setDarkMode] = useState(false);
+        const [themeMode, setThemeMode] = useState(() => Method.getThemeMode());
         const [isShopOpen, setIsShopOpen] = useState(true);
         const [showLogoutModal, setShowLogoutModal] = useState(false);
         const [isClosing, setIsClosing] = useState(false);
@@ -64,19 +65,53 @@ function TopNavbar({ toggleMobileMenu }) {
 
         useEffect(() => {
                 const handleAdminDataUpdate = (e) => {
-                        const updated = e.detail || Method.checkLoginStatus()?.data;
+                        const updated = e?.detail || Method.checkLoginStatus()?.data;
                         if (updated) {
-                                setAdminState(updated);
-                                if (updated.darkmodeaccess !== undefined) {
-                                        setDarkMode(updated.darkmodeaccess);
+                                if (typeof updated === "object") {
+                                        setAdminState(prev => ({ ...prev, ...updated }));
+                                        if (updated.darkmodeaccess !== undefined) {
+                                                setDarkMode(Number(updated.darkmodeaccess));
+                                        } else if (updated.darkMode !== undefined) {
+                                                setDarkMode(Number(updated.darkMode));
+                                        }
+                                        if (updated.thememode !== undefined) {
+                                                const m = (updated.thememode || "dark").toLowerCase();
+                                                setThemeMode(m === "light" ? "white" : m);
+                                        }
+                                        if (updated.hasUnreadNotifications !== undefined) {
+                                                setHasUnreadNotif(!!updated.hasUnreadNotifications);
+                                        }
+                                } else if (typeof updated === "number" || typeof updated === "boolean") {
+                                        setDarkMode(Number(updated));
                                 }
-                                if (updated.hasUnreadNotifications !== undefined) {
-                                        setHasUnreadNotif(!!updated.hasUnreadNotifications);
+                        } else {
+                                const currentStatus = Method.checkLoginStatus()?.data;
+                                if (currentStatus) {
+                                        setAdminState(currentStatus);
+                                        if (currentStatus.darkmodeaccess !== undefined) {
+                                                setDarkMode(Number(currentStatus.darkmodeaccess));
+                                        }
+                                        if (currentStatus.thememode !== undefined) {
+                                                const m = (currentStatus.thememode || "dark").toLowerCase();
+                                                setThemeMode(m === "light" ? "white" : m);
+                                        }
+                                        if (currentStatus.hasUnreadNotifications !== undefined) {
+                                                setHasUnreadNotif(!!currentStatus.hasUnreadNotifications);
+                                        }
                                 }
                         }
                 };
+                const handleThemeModeUpdate = () => {
+                        setThemeMode(Method.getThemeMode());
+                };
                 window.addEventListener("adminDataUpdated", handleAdminDataUpdate);
-                return () => window.removeEventListener("adminDataUpdated", handleAdminDataUpdate);
+                window.addEventListener("themeChanged", handleAdminDataUpdate);
+                window.addEventListener("themeModeChanged", handleThemeModeUpdate);
+                return () => {
+                        window.removeEventListener("adminDataUpdated", handleAdminDataUpdate);
+                        window.removeEventListener("themeChanged", handleAdminDataUpdate);
+                        window.removeEventListener("themeModeChanged", handleThemeModeUpdate);
+                };
         }, []);
 
         useEffect(() => {
@@ -104,15 +139,48 @@ function TopNavbar({ toggleMobileMenu }) {
 
         const toggleDark = async () => {
                 const empid = admindata.data._id;
-                const current = Number(admindata.data.darkmodeaccess);
+                const current = Number(darkMode);
                 const next = current === 0 ? 1 : 0;
 
                 const res = await API.ChangeTheme(empid, next);
 
                 if (res?.status === 200) {
                         setDarkMode(next);
-                        window.dispatchEvent(new Event("themeChanged"));
+                        const currentAdmin = Method.checkLoginStatus()?.data || admindata.data || {};
+                        const updated = { ...currentAdmin, darkmodeaccess: next };
+                        setAdminState(updated);
+                        Method.setCookie("admindata", updated);
+                        Method.setCookie("theme", next ? "dark" : "light");
+                        window.dispatchEvent(new CustomEvent("themeChanged", { detail: { darkMode: next, darkmodeaccess: next } }));
+                        window.dispatchEvent(new CustomEvent("adminDataUpdated", { detail: updated }));
                 }
+        };
+
+        const toggleThemeMode = async () => {
+                const empid = admindata?.data?._id;
+                const currentMode = (themeMode || "dark").toLowerCase();
+                const nextMode = currentMode === "white" ? "dark" : "white";
+
+                if (empid) {
+                        try {
+                                await API.ChangeThemeMode(empid, nextMode);
+                        } catch (e) {
+                                console.error("Failed to update theme mode on server", e);
+                        }
+                }
+                setThemeMode(nextMode);
+                Method.applyThemeMode(nextMode);
+                Method.setCookie("themeMode", nextMode);
+                try {
+                        localStorage.setItem("themeMode", nextMode);
+                } catch (e) {}
+
+                const currentAdmin = Method.checkLoginStatus()?.data || admindata.data || {};
+                const updated = { ...currentAdmin, thememode: nextMode };
+                setAdminState(updated);
+                Method.setCookie("admindata", updated);
+                window.dispatchEvent(new CustomEvent("themeModeChanged", { detail: { themeMode: nextMode } }));
+                window.dispatchEvent(new CustomEvent("adminDataUpdated", { detail: updated }));
         };
 
         const closeModal = () => {
@@ -229,7 +297,7 @@ function TopNavbar({ toggleMobileMenu }) {
                                                 {Method.tooltip(
                                                         "Notifications",
                                                         <button
-                                                                className="top-icon-btn user-not-select"
+                                                                className={`top-icon-btn user-not-select ${isNotifOpen ? "active" : ""}`}
                                                                 onClick={handleNotifToggle}
                                                         >
                                                                 <span className="material-symbols-outlined">{hasUnreadNotif ? "notifications_unread" : "notifications"}</span>
@@ -280,7 +348,7 @@ function TopNavbar({ toggleMobileMenu }) {
                                                                         <div className="notif-empty">No notifications</div>
                                                                 )}
                                                                 <div className="drop-separator"></div>
-                                                                <NavLink className="notif-more user-not-select" to="/notifications">
+                                                                <NavLink className="notif-more user-not-select" to="/notifications" onClick={() => setIsNotifOpen(false)}>
                                                                         View All Notifications
                                                                 </NavLink>
                                                         </div>
@@ -288,7 +356,7 @@ function TopNavbar({ toggleMobileMenu }) {
                                         </div>
 
                                         <div className="top-profile-wrapper user-not-select" ref={profileRef}>
-                                                <div className="top-profile" onClick={() => setIsProfileOpen(o => !o)}>
+                                                <div className={`top-profile ${isProfileOpen ? "active" : ""}`} onClick={() => setIsProfileOpen(o => !o)}>
                                                         <span className="main-color">
                                                                 {Method.getInitials(admindata?.data?.name)}
                                                         </span>
@@ -300,31 +368,43 @@ function TopNavbar({ toggleMobileMenu }) {
                                                                         <h3 className="profile-name">{admindata.data.name}</h3>
                                                                         <h4 className="profile-role">{admindata.data.role}</h4>
                                                                 </div>
-                                                                <button className="drop-item" onClick={() => navigate("/profile")}>
+                                                                <button className="drop-item" onClick={() => { setIsProfileOpen(false); navigate("/profile"); }}>
                                                                         <User className="drop-item-icon" />
                                                                         My Profile
                                                                 </button>
 
-                                                                <button className="drop-item" onClick={() => navigate("/settings")}>
+                                                                <button className="drop-item" onClick={() => { setIsProfileOpen(false); navigate("/settings"); }}>
                                                                         <span className="material-symbols-outlined drop-item-icon">settings</span>
                                                                         Settings
                                                                 </button>
 
-                                                                <button className="drop-item dark-mode-item" onClick={toggleDark} type="button">
+                                                                <button className="drop-item dark-mode-item" onClick={toggleDark} type="button" title="Toggle Backdrop Style">
                                                                         <span className="dark-mode-label">
                                                                                 <span className="material-symbols-outlined drop-item-icon">
-                                                                                        {darkMode ? "light_mode" : "dark_mode"}
+                                                                                        {Number(darkMode) === 1 ? "contrast" : "blur_on"}
                                                                                 </span>
-                                                                                {darkMode ? "Transparent Mode" : "Dark Mode"}
+                                                                                {Number(darkMode) === 1 ? "Solid Matte" : "Translucent Glass"}
                                                                         </span>
-                                                                        <span className={`dark-mode-switch ${darkMode ? "on" : ""}`}>
+                                                                        <span className={`dark-mode-switch ${Number(darkMode) === 1 ? "on" : ""}`}>
+                                                                                <span className="dark-mode-thumb"></span>
+                                                                        </span>
+                                                                </button>
+
+                                                                <button className="drop-item dark-mode-item" onClick={toggleThemeMode} type="button" title="Toggle Interface Theme">
+                                                                        <span className="dark-mode-label">
+                                                                                <span className="material-symbols-outlined drop-item-icon">
+                                                                                        {(themeMode || "").toLowerCase() === "white" ? "light_mode" : "dark_mode"}
+                                                                                </span>
+                                                                                {(themeMode || "").toLowerCase() === "white" ? "White Theme" : "Dark Theme"}
+                                                                        </span>
+                                                                        <span className={`dark-mode-switch ${(themeMode || "").toLowerCase() === "white" ? "on" : ""}`}>
                                                                                 <span className="dark-mode-thumb"></span>
                                                                         </span>
                                                                 </button>
 
                                                                 <div className="drop-separator"></div>
 
-                                                                <button className="drop-item logout-btn" onClick={() => setShowLogoutModal(true)}>
+                                                                <button className="drop-item logout-btn" onClick={() => { setIsProfileOpen(false); setShowLogoutModal(true); }}>
                                                                         <span className="material-symbols-outlined drop-item-icon">logout</span>
                                                                         Logout
                                                                 </button>
@@ -336,7 +416,7 @@ function TopNavbar({ toggleMobileMenu }) {
 
                         {showLogoutModal && (
                                 <div className="modal-overlay">
-                                        <div className={`modal-content-select width-40 alert-modal ${isClosing ? "fade-out" : ""}`}>
+                                        <div className={`modal-content-select width-30 alert-modal ${isClosing ? "fade-out" : ""}`}>
                                                 <span className="material-symbols-outlined modal-icon required fs-50">
                                                         logout
                                                 </span>
@@ -414,124 +494,124 @@ export default function Navbar() {
                 }
         }, [isPinned, isHovered]);
 
-	const organizeMenus = React.useCallback((menuData) => {
-		if (!Array.isArray(menuData) || menuData.length === 0) return [];
-		
-		const perms = Method.getPermissions();
-		const permMap = {};
-		perms.forEach(p => {
-			if (p.menu_id) permMap[p.menu_id.toString()] = p;
-			if (p.menu_alias) permMap[p.menu_alias] = p;
-		});
+        const organizeMenus = React.useCallback((menuData) => {
+                if (!Array.isArray(menuData) || menuData.length === 0) return [];
 
-		const parents = menuData.filter(m => m.submenu === 0);
-		const children = menuData.filter(m => m.submenu === 1);
+                const perms = Method.getPermissions();
+                const permMap = {};
+                perms.forEach(p => {
+                        if (p.menu_id) permMap[p.menu_id.toString()] = p;
+                        if (p.menu_alias) permMap[p.menu_alias] = p;
+                });
 
-		return parents
-			.map(parent => {
-				const parentPerm = permMap[parent._id?.toString()] || permMap[parent.redirecturl];
-				const parentName = parentPerm?.menu_name || parent.name || "Menu";
+                const parents = menuData.filter(m => m.submenu === 0);
+                const children = menuData.filter(m => m.submenu === 1);
 
-				return {
-					...parent,
-					name: parentName,
-					children: children
-						.filter(c => c.parentmenuid === parent._id)
-						.map(child => {
-							const childPerm = permMap[child._id?.toString()] || permMap[child.redirecturl];
-							const childName = childPerm?.menu_name || child.name || "Submenu";
-							return {
-								...child,
-								name: childName
-							};
-						})
-						.sort((a, b) => (parseInt(a.displayorder) || 0) - (parseInt(b.displayorder) || 0))
-				};
-			})
-			.sort((a, b) => (parseInt(a.displayorder) || 0) - (parseInt(b.displayorder) || 0));
-	}, []);
+                return parents
+                        .map(parent => {
+                                const parentPerm = permMap[parent._id?.toString()] || permMap[parent.redirecturl];
+                                const parentName = parentPerm?.menu_name || parent.name || "Menu";
 
-	const loadMenus = React.useCallback(async (freshData = null) => {
-		if (freshData && Array.isArray(freshData) && freshData.length > 0) {
-			setMenus(organizeMenus(freshData));
-			return;
-		}
+                                return {
+                                        ...parent,
+                                        name: parentName,
+                                        children: children
+                                                .filter(c => c.parentmenuid === parent._id)
+                                                .map(child => {
+                                                        const childPerm = permMap[child._id?.toString()] || permMap[child.redirecturl];
+                                                        const childName = childPerm?.menu_name || child.name || "Submenu";
+                                                        return {
+                                                                ...child,
+                                                                name: childName
+                                                        };
+                                                })
+                                                .sort((a, b) => (parseInt(a.displayorder) || 0) - (parseInt(b.displayorder) || 0))
+                                };
+                        })
+                        .sort((a, b) => (parseInt(a.displayorder) || 0) - (parseInt(b.displayorder) || 0));
+        }, []);
 
-		const cachedMenus = localStorage.getItem("menus");
-		if (cachedMenus) {
-			try {
-				const parsed = JSON.parse(cachedMenus);
-				if (Array.isArray(parsed) && parsed.length > 0) {
-					setMenus(organizeMenus(parsed));
-				}
-			} catch (e) {}
-		}
+        const loadMenus = React.useCallback(async (freshData = null) => {
+                if (freshData && Array.isArray(freshData) && freshData.length > 0) {
+                        setMenus(organizeMenus(freshData));
+                        return;
+                }
 
-		try {
-			const res = await API.fetchMenus(1, 99999, { displayorder: 1 }, { isactive: 1 }, {});
-			if (res.status === 200) {
-				const rawMenus = Array.isArray(res.data) ? res.data : res.data?.data || [];
-				if (rawMenus.length > 0) {
-					localStorage.setItem("menus", JSON.stringify(rawMenus));
-					localStorage.setItem("menudetails", JSON.stringify(rawMenus));
-					sessionStorage.setItem("menus", JSON.stringify(rawMenus));
-					sessionStorage.setItem("menudetails", JSON.stringify(rawMenus));
-					Method.setCookie("menus", rawMenus);
-					Method.setCookie("menudetails", rawMenus);
-					setMenus(organizeMenus(rawMenus));
-				}
-			}
-		} catch (err) {
-			console.error("Navbar fetchMenus error:", err);
-		}
-	}, [organizeMenus]);
+                const cachedMenus = localStorage.getItem("menus");
+                if (cachedMenus) {
+                        try {
+                                const parsed = JSON.parse(cachedMenus);
+                                if (Array.isArray(parsed) && parsed.length > 0) {
+                                        setMenus(organizeMenus(parsed));
+                                }
+                        } catch (e) { }
+                }
 
-	useEffect(() => {
-		loadMenus();
+                try {
+                        const res = await API.fetchMenus(1, 99999, { displayorder: 1 }, { isactive: 1 }, {});
+                        if (res.status === 200) {
+                                const rawMenus = Array.isArray(res.data) ? res.data : res.data?.data || [];
+                                if (rawMenus.length > 0) {
+                                        localStorage.setItem("menus", JSON.stringify(rawMenus));
+                                        localStorage.setItem("menudetails", JSON.stringify(rawMenus));
+                                        sessionStorage.setItem("menus", JSON.stringify(rawMenus));
+                                        sessionStorage.setItem("menudetails", JSON.stringify(rawMenus));
+                                        Method.setCookie("menus", rawMenus);
+                                        Method.setCookie("menudetails", rawMenus);
+                                        setMenus(organizeMenus(rawMenus));
+                                }
+                        }
+                } catch (err) {
+                        console.error("Navbar fetchMenus error:", err);
+                }
+        }, [organizeMenus]);
 
-		const handleMenusUpdated = (e) => {
-			if (e.detail && Array.isArray(e.detail) && e.detail.length > 0) {
-				loadMenus(e.detail);
-			} else {
-				loadMenus();
-			}
-		};
+        useEffect(() => {
+                loadMenus();
 
-		const handlePermissionsUpdated = () => {
-			loadMenus();
-		};
+                const handleMenusUpdated = (e) => {
+                        if (e.detail && Array.isArray(e.detail) && e.detail.length > 0) {
+                                loadMenus(e.detail);
+                        } else {
+                                loadMenus();
+                        }
+                };
 
-		window.addEventListener("menusUpdated", handleMenusUpdated);
-		window.addEventListener("permissionsUpdated", handlePermissionsUpdated);
+                const handlePermissionsUpdated = () => {
+                        loadMenus();
+                };
 
-		return () => {
-			window.removeEventListener("menusUpdated", handleMenusUpdated);
-			window.removeEventListener("permissionsUpdated", handlePermissionsUpdated);
-		};
-	}, [loadMenus]);
+                window.addEventListener("menusUpdated", handleMenusUpdated);
+                window.addEventListener("permissionsUpdated", handlePermissionsUpdated);
 
-	// Auto-expand submenu if child page is active - React to route changes
-	useEffect(() => {
-		if (!isPinned && !isHovered) {
-			setOpenSubmenus(new Set());
-			return;
-		}
+                return () => {
+                        window.removeEventListener("menusUpdated", handleMenusUpdated);
+                        window.removeEventListener("permissionsUpdated", handlePermissionsUpdated);
+                };
+        }, [loadMenus]);
 
-		const currentPath = location.pathname;
-		const newOpenSubmenus = new Set();
+        // Auto-expand submenu if child page is active - React to route changes
+        useEffect(() => {
+                if (!isPinned && !isHovered) {
+                        setOpenSubmenus(new Set());
+                        return;
+                }
 
-		menus.forEach(menu => {
-			const hasActiveChild = menu.children?.some(child =>
-				isPathMatch(currentPath, child.redirecturl)
-			);
+                const currentPath = location.pathname;
+                const newOpenSubmenus = new Set();
 
-			if (hasActiveChild) {
-				newOpenSubmenus.add(menu._id);
-			}
-		});
+                menus.forEach(menu => {
+                        const hasActiveChild = menu.children?.some(child =>
+                                isPathMatch(currentPath, child.redirecturl)
+                        );
 
-		setOpenSubmenus(newOpenSubmenus);
-	}, [location.pathname, menus, isPinned, isHovered]);
+                        if (hasActiveChild) {
+                                newOpenSubmenus.add(menu._id);
+                        }
+                });
+
+                setOpenSubmenus(newOpenSubmenus);
+        }, [location.pathname, menus, isPinned, isHovered]);
 
         const isPathMatch = (currentPath, targetPath) => {
                 if (!targetPath || targetPath === "#") return false;
