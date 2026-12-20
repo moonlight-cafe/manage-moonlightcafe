@@ -241,6 +241,17 @@ function ShiftAssignMaster() {
                                                         <div className="global-search-container">
                                                                 <span className="material-symbols-outlined search-icon">search</span>
                                                                 <input type="text" placeholder="Search" className="search-input" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+			{searchText && (
+				<button
+					type="button"
+					className="search-clear-btn"
+					onClick={() => setSearchText("")}
+					aria-label="Clear search"
+					title="Clear search"
+				>
+					<span className="material-symbols-outlined">close</span>
+				</button>
+			)}
                                                         </div>
                                                         {canAdd && (
                                                                 <button className="main-btn desktop-add-btn" onClick={() => { setIsSidebarOpen(true); setFormData({}); setEditingId(null); }}>

@@ -397,6 +397,7 @@ function BackgroundManager() {
                                                                                                                         alt="Background"
                                                                                                                         className="bg-thumb"
                                                                                                                         onError={(e) => {
+                                                                                                                                e.target.classList.add("themed-illustration");
                                                                                                                                 e.target.src = Config.nodatafoundimg;
                                                                                                                         }}
                                                                                                                 />
@@ -448,6 +449,7 @@ function BackgroundManager() {
                                                                                                         alt="Background"
                                                                                                         className="gallery-card-image"
                                                                                                         onError={(e) => {
+                                                                                                                e.target.classList.add("themed-illustration");
                                                                                                                 e.target.src = Config.nodatafoundimg;
                                                                                                         }}
                                                                                                 />

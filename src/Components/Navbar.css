@@ -43,12 +43,14 @@
 .logo-square {
         height: 60px;
         width: 60px;
+        aspect-ratio: 1 / 1;
 }
 
 .logo-landscape {
         height: 30px;
+        width: 127px;
         max-width: 135px;
-        width: auto;
+        aspect-ratio: 975 / 231;
 }
 
 .logo-stack {

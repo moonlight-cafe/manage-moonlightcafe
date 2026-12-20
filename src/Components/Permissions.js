@@ -663,6 +663,17 @@ function Permissions() {
 									value={searchText}
 									onChange={(e) => setSearchText(e.target.value)}
 								/>
+			{searchText && (
+				<button
+					type="button"
+					className="search-clear-btn"
+					onClick={() => setSearchText("")}
+					aria-label="Clear search"
+					title="Clear search"
+				>
+					<span className="material-symbols-outlined">close</span>
+				</button>
+			)}
 							</div>
 							<button
 								className="main-btn"

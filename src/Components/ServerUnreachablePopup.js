@@ -38,7 +38,7 @@ const ServerUnreachablePopup = () => {
                 <img 
                     src={Config.servernotreachableimg} 
                     alt="Server Unreachable" 
-                    className="server-unreachable-img" 
+                    className="server-unreachable-img themed-illustration" 
                 />
 
                 <button 

@@ -343,11 +343,23 @@ function TableManager() {
                                 showPopup("Status updated successfully", "success");
                                 // Update the status in the local state instead of refetching
                                 setTables((prevTables) =>
-                                        prevTables.map((table) =>
-                                                table._id === id
-                                                        ? { ...table, isavailable: currentStatus === 1 ? 0 : 1 }
-                                                        : table
-                                        )
+                                        prevTables.map((table) => {
+                                                if (table._id !== id) return table;
+                                                const nextStatus = currentStatus === 1 ? 0 : 1;
+                                                if (nextStatus === 1) {
+                                                        return {
+                                                                ...table,
+                                                                isavailable: 1,
+                                                                usedby: null,
+                                                                usedbyname: "",
+                                                                usedbyemail: "",
+                                                                usedbycontact: "",
+                                                                usedat: "",
+                                                                freedbyadmin: true
+                                                        };
+                                                }
+                                                return { ...table, isavailable: nextStatus };
+                                        })
                                 );
                         } else {
                                 showPopup(response.message || "Failed to update status");
@@ -404,6 +416,17 @@ function TableManager() {
                                                                         onChange={(e) => setSearchText(e.target.value)}
                                                                         onKeyDown={handleSearchKeyPress}
                                                                 />
+			{searchText && (
+				<button
+					type="button"
+					className="search-clear-btn"
+					onClick={() => setSearchText("")}
+					aria-label="Clear search"
+					title="Clear search"
+				>
+					<span className="material-symbols-outlined">close</span>
+				</button>
+			)}
                                                         </div>
                                                         {canAdd && (
                                                                 <button

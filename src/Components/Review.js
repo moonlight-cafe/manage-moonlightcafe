@@ -225,14 +225,15 @@ function ReviewManager() {
         }, [showCalendar, dateRange]);
 
         const handleOrderRedirect = (review) => {
-                if (!review.orderid) {
+                if (!review.orderid && !review.orderno) {
                         showPopup("Order not linked with this review");
                         return;
                 }
 
                 navigate("/orders", {
                         state: {
-                                orderid: review.orderid
+                                orderno: review.orderno || "",
+                                orderid: review.orderid || ""
                         }
                 });
         };
@@ -263,6 +264,17 @@ function ReviewManager() {
                                                                         onChange={(e) => setSearchText(e.target.value)}
                                                                         onKeyDown={handleSearchKeyPress}
                                                                 />
+			{searchText && (
+				<button
+					type="button"
+					className="search-clear-btn"
+					onClick={() => setSearchText("")}
+					aria-label="Clear search"
+					title="Clear search"
+				>
+					<span className="material-symbols-outlined">close</span>
+				</button>
+			)}
                                                         </div>
                                                         {Method.tooltip(
                                                                 "Refresh",

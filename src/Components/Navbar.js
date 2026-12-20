@@ -807,16 +807,16 @@ export default function Navbar() {
                         >
                                 <div className="navbar-top">
                                         <div className={`logo-stack ${isExpanded ? "open" : ""}`}>
-                                                <img
-                                                        src={Config.moonlightcafelogosquare}
-                                                        alt="Moonlight Cafe"
-                                                        className="logo logo-square"
-                                                />
-                                                <img
-                                                        src={Config.moonlightcafetext}
-                                                        alt="Moonlight Cafe"
-                                                        className="logo logo-landscape"
-                                                />
+                                                {Method.renderThemedMaskImg({
+                                                        src: Config.moonlightcafelogosquare,
+                                                        alt: "Moonlight Cafe",
+                                                        className: "logo logo-square"
+                                                })}
+                                                {Method.renderThemedMaskImg({
+                                                        src: Config.moonlightcafetext,
+                                                        alt: "Moonlight Cafe",
+                                                        className: "logo logo-landscape"
+                                                })}
                                         </div>
 
                                         <div

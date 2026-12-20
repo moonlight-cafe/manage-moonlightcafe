@@ -262,7 +262,7 @@
 
 .search-input {
         width: 100%;
-        padding: 6px 12px 6px 34px;
+        padding: 6px 34px 6px 34px;
         font-size: 14px;
         border: 1px solid var(--theme-color);
         background-color: transparent;
@@ -271,6 +271,47 @@
         transition: border-color 0.3s ease, box-shadow 0.3s ease;
         box-sizing: border-box;
         height: 38px;
+}
+
+.search-clear-btn {
+        position: absolute;
+        top: 50%;
+        right: 6px;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: rgba(var(--theme-color-rgb), 0.72);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        transition: color 0.18s ease, background-color 0.18s ease;
+        z-index: 2;
+}
+
+.search-clear-btn .material-symbols-outlined {
+        font-size: 17px !important;
+        line-height: 1;
+}
+
+.search-clear-btn:hover {
+        color: var(--theme-color);
+        background: rgba(var(--theme-color-rgb), 0.16);
+}
+
+[data-theme="white"] .search-clear-btn,
+body.white-theme .search-clear-btn {
+        color: #64748b;
+}
+
+[data-theme="white"] .search-clear-btn:hover,
+body.white-theme .search-clear-btn:hover {
+        color: var(--theme-color);
+        background: rgba(var(--theme-color-rgb), 0.14);
 }
 
 .search-input::placeholder {
@@ -1971,7 +2012,7 @@
         .global-search-container:has(input:focus) .search-input,
         .global-search-container:has(input:not(:placeholder-shown)) .search-input {
                 width: 100% !important;
-                padding: 6px 12px 6px 34px !important;
+                padding: 6px 34px 6px 34px !important;
                 font-size: 16px !important;
                 color: var(--theme-color) !important;
                 background-color: transparent !important;
@@ -2428,6 +2469,24 @@
         width: 350px;
         height: auto;
         margin-bottom: 20px;
+}
+
+/* Dynamic Theme-Colored Logos & Monochromatic Illustrations */
+.themed-mask-img {
+        display: inline-block;
+        background-color: var(--theme-color);
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        transition: background-color 0.25s ease;
+        flex-shrink: 0;
+}
+
+.themed-illustration {
+        filter: url("#mc-theme-duotone");
 }
 
 .server-unreachable-title {

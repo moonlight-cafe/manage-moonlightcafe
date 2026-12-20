@@ -343,6 +343,17 @@ function CategoryMaster() {
                                                         <div className="global-search-container">
                                                                 <span className="material-symbols-outlined search-icon">search</span>
                                                                 <input type="text" placeholder="Search" className="search-input" maxLength={50} value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={handleSearchKeyPress} />
+			{searchText && (
+				<button
+					type="button"
+					className="search-clear-btn"
+					onClick={() => setSearchText("")}
+					aria-label="Clear search"
+					title="Clear search"
+				>
+					<span className="material-symbols-outlined">close</span>
+				</button>
+			)}
                                                         </div>
                                                         {Method.tooltip(
                                                                 "Refresh",

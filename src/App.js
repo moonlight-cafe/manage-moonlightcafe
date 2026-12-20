@@ -26,6 +26,7 @@ const Notification = lazy(() => import('./Components/Notification.js'));
 const CustomerDetails = lazy(() => import('./Components/CustomerDetails.js'));
 const PaymentVerify = lazy(() => import('./Components/PaymentVerify.js'));
 const OrderHistory = lazy(() => import('./Components/OrderHistory.js'));
+const RunningOrders = lazy(() => import('./Components/RunningOrders.js'));
 const Background = lazy(() => import('./Components/Background.js'));
 
 function ProtectedRoute({ children }) {
@@ -142,6 +143,7 @@ function App() {
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notification /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute><OrderHistory /></ProtectedRoute>} />
+          <Route path="/running-orders" element={<ProtectedRoute><RunningOrders /></ProtectedRoute>} />
           <Route path="/shift/time" element={<ProtectedRoute><ShiftTime /></ProtectedRoute>} />
           <Route path="/shift/assign" element={<ProtectedRoute><ShiftAssign /></ProtectedRoute>} />
           <Route path="/verify_payment" element={<ProtectedRoute><PaymentVerify /></ProtectedRoute>} />

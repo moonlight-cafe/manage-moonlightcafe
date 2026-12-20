@@ -223,7 +223,15 @@ const BillViewerModal = ({ billUrl, onClose }) => {
                                         {loading ? (
                                                 <div style={{ padding: 40, display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
                                                         <nav className="loader-container">
-                                                                <img src={Config.moonlightcafelogo} alt="Loading Animation" className="loading-image" />
+                                                                <span className="loading-image loading-image-shine" role="img" aria-label="Loading Animation">
+                                                                        <span
+                                                                                className="themed-mask-img loading-image-logo"
+                                                                                style={{
+                                                                                        WebkitMaskImage: `url(${Config.moonlightcafelogo})`,
+                                                                                        maskImage: `url(${Config.moonlightcafelogo})`
+                                                                                }}
+                                                                        />
+                                                                </span>
                                                         </nav>
                                                 </div>
                                         ) : htmlContent ? (
@@ -239,6 +247,145 @@ const BillViewerModal = ({ billUrl, onClose }) => {
 
 const Config = new _Config();
 const cafeurl = Config.moonlightcafelogo;
+const _faviconCache = new Map();
+
+const parseHexRgb = (hex) => {
+        if (!hex) return { r: 71, g: 217, b: 168 };
+        let clean = String(hex).replace("#", "").trim();
+        if (clean.length === 3) {
+                clean = clean.split("").map((ch) => ch + ch).join("");
+        }
+        const num = parseInt(clean.slice(0, 6), 16);
+        if (Number.isNaN(num)) return { r: 71, g: 217, b: 168 };
+        return {
+                r: (num >> 16) & 255,
+                g: (num >> 8) & 255,
+                b: num & 255
+        };
+};
+
+const mixChannel = (c, target, ratio) => Math.max(0, Math.min(255, c + (target - c) * ratio)) / 255;
+
+const buildThemeRamp = (hex) => {
+        const { r, g, b } = parseHexRgb(hex);
+        const stops = [
+                { target: 0, ratio: 0.88 },   // deep ink shadow
+                { target: 0, ratio: 0.60 },   // dark apron / outlines
+                { target: 0, ratio: 0.24 },   // mid-dark shapes
+                { target: r, ratio: 0 },      // exact theme color (handled per channel below)
+                { target: 255, ratio: 0.86 }  // bright shirt / clouds / text
+        ];
+        const buildChannel = (c) =>
+                stops
+                        .map((s, i) => (i === 3 ? c / 255 : mixChannel(c, s.target, s.ratio)))
+                        .map((v) => v.toFixed(4))
+                        .join(" ");
+        return {
+                rTable: buildChannel(r),
+                gTable: buildChannel(g),
+                bTable: buildChannel(b)
+        };
+};
+
+const ensureThemeSvgFilter = (hex) => {
+        if (typeof document === "undefined" || !document.documentElement) return;
+        const { rTable, gTable, bTable } = buildThemeRamp(hex);
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        let svg = document.getElementById("mc-theme-svg-defs");
+        if (!svg) {
+                svg = document.createElementNS(SVG_NS, "svg");
+                svg.setAttribute("id", "mc-theme-svg-defs");
+                svg.setAttribute("aria-hidden", "true");
+                svg.setAttribute("focusable", "false");
+                svg.style.position = "absolute";
+                svg.style.width = "0";
+                svg.style.height = "0";
+                svg.style.overflow = "hidden";
+                svg.style.pointerEvents = "none";
+
+                const defs = document.createElementNS(SVG_NS, "defs");
+                const filter = document.createElementNS(SVG_NS, "filter");
+                filter.setAttribute("id", "mc-theme-duotone");
+                filter.setAttribute("color-interpolation-filters", "sRGB");
+
+                const matrix = document.createElementNS(SVG_NS, "feColorMatrix");
+                matrix.setAttribute("type", "saturate");
+                matrix.setAttribute("values", "0");
+
+                const transfer = document.createElementNS(SVG_NS, "feComponentTransfer");
+                const funcR = document.createElementNS(SVG_NS, "feFuncR");
+                const funcG = document.createElementNS(SVG_NS, "feFuncG");
+                const funcB = document.createElementNS(SVG_NS, "feFuncB");
+                funcR.setAttribute("id", "mc-theme-func-r");
+                funcG.setAttribute("id", "mc-theme-func-g");
+                funcB.setAttribute("id", "mc-theme-func-b");
+                funcR.setAttribute("type", "table");
+                funcG.setAttribute("type", "table");
+                funcB.setAttribute("type", "table");
+
+                transfer.appendChild(funcR);
+                transfer.appendChild(funcG);
+                transfer.appendChild(funcB);
+                filter.appendChild(matrix);
+                filter.appendChild(transfer);
+                defs.appendChild(filter);
+                svg.appendChild(defs);
+
+                const host = document.body || document.documentElement;
+                host.appendChild(svg);
+        }
+
+        const funcR = document.getElementById("mc-theme-func-r");
+        const funcG = document.getElementById("mc-theme-func-g");
+        const funcB = document.getElementById("mc-theme-func-b");
+        if (funcR) funcR.setAttribute("tableValues", rTable);
+        if (funcG) funcG.setAttribute("tableValues", gTable);
+        if (funcB) funcB.setAttribute("tableValues", bTable);
+};
+
+const updateFaviconLinks = (href) => {
+        if (!href || typeof document === "undefined" || !document.head) return;
+        ["icon", "apple-touch-icon"].forEach((rel) => {
+                let link = document.querySelector(`link[rel="${rel}"]`);
+                if (!link) {
+                        link = document.createElement("link");
+                        link.rel = rel;
+                        document.head.appendChild(link);
+                }
+                if (rel === "icon") link.type = "image/png";
+                link.href = href;
+        });
+};
+
+const applyThemedFavicon = (logoSrc, hex) => {
+        if (!logoSrc || typeof window === "undefined" || typeof document === "undefined") return;
+        const key = String(hex || "#47d9a8").toLowerCase();
+        if (_faviconCache.has(key)) {
+                updateFaviconLinks(_faviconCache.get(key));
+                return;
+        }
+        try {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => {
+                        const size = 128;
+                        const canvas = document.createElement("canvas");
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext("2d");
+                        if (!ctx) return;
+                        ctx.drawImage(img, 0, 0, size, size);
+                        ctx.globalCompositeOperation = "source-in";
+                        ctx.fillStyle = hex || "#47d9a8";
+                        ctx.fillRect(0, 0, size, size);
+                        const dataUrl = canvas.toDataURL("image/png");
+                        _faviconCache.set(key, dataUrl);
+                        updateFaviconLinks(dataUrl);
+                };
+                img.src = logoSrc;
+        } catch (e) {}
+};
+
 const HOUR_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
 
@@ -775,7 +922,24 @@ class Methods {
                         document.documentElement.style.setProperty("--theme-color", themeColor);
                         document.documentElement.style.setProperty("--theme-color-rgb", rgb);
                 }
+                ensureThemeSvgFilter(themeColor);
+                applyThemedFavicon(Config.moonlightcafelogosquare, themeColor);
                 return themeColor;
+        }
+
+        renderThemedMaskImg({ src, alt = "", className = "", style = {} }) {
+                return (
+                        <span
+                                role="img"
+                                aria-label={alt}
+                                className={`themed-mask-img ${className}`.trim()}
+                                style={{
+                                        WebkitMaskImage: `url(${src})`,
+                                        maskImage: `url(${src})`,
+                                        ...style
+                                }}
+                        />
+                );
         }
 
         getThemeMode() {
@@ -1114,11 +1278,13 @@ class Methods {
         showLoader() {
                 return (
                         <nav className="loader-container">
-                                <img
-                                        src={cafeurl}
-                                        alt="Loading Animation"
-                                        className="loading-image"
-                                />
+                                <span className="loading-image loading-image-shine" role="img" aria-label="Loading Animation">
+                                        {this.renderThemedMaskImg({
+                                                src: cafeurl,
+                                                alt: "Loading Animation",
+                                                className: "loading-image-logo"
+                                        })}
+                                </span>
                         </nav>
                 );
         }
@@ -1129,7 +1295,7 @@ class Methods {
                                 <img
                                         src={image}
                                         alt="No data Found"
-                                        className="notfound-image m-0"
+                                        className="notfound-image themed-illustration m-0"
                                 />
                         </nav>
                 );
@@ -1894,6 +2060,8 @@ if (typeof window !== "undefined") {
                         const r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
                         document.documentElement.style.setProperty("--theme-color", saved);
                         document.documentElement.style.setProperty("--theme-color-rgb", `${r}, ${g}, ${b}`);
+                        ensureThemeSvgFilter(saved);
+                        applyThemedFavicon(Config.moonlightcafelogosquare, saved);
                 }
         } catch (e) {}
 }
