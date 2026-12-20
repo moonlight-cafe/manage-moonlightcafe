@@ -13,7 +13,7 @@ const NotFoundPage = () => {
                                                 <img
                                                         src={pagenotfoundimg}
                                                         alt="404 Not Found"
-                                                        className="notfound-image"
+                                                        className="notfound-image themed-illustration"
                                                 />
                                         </div>
                                         <div className='notfoundtext'>

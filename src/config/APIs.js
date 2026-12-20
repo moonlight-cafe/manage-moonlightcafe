@@ -603,4 +603,9 @@ export default class APIs {
         ToggleShopStatus(isOpen) {
                 return this.safePost(`settings/toggle-status`, { isOpen });
         }
+
+        // 🔥 RUNNING ORDERS
+        ListRunningOrders(payload = {}) {
+                return this.safePost(`orders/running`, payload);
+        }
 }

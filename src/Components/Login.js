@@ -582,8 +582,8 @@ export default function AdminLogin() {
 				<div className="auth-left-content">
 					<h1 className="auth-welcome-title">{leftContent.title}</h1>
 					<div className="auth-logo-stack">
-						<img src={cafelogosquare} alt="Logo" className="auth-logo-sq" />
-						<img src={cafelogo} alt="Moonlight Cafe" className="auth-logo-tx" />
+						{Method.renderThemedMaskImg({ src: cafelogosquare, alt: "Logo", className: "auth-logo-sq" })}
+						{Method.renderThemedMaskImg({ src: cafelogo, alt: "Moonlight Cafe", className: "auth-logo-tx" })}
 					</div>
 					<p className="auth-left-tagline">{leftContent.tagline}</p>
 				</div>

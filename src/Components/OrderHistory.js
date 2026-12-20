@@ -27,6 +27,7 @@ const OrderHistory = () => {
         const serviceDropdownRef = useRef(null);
         const paymentDropdownRef = useRef(null);
         const calendarRef = useRef(null);
+        const skipNextSearchEffectRef = useRef(false);
 
         const [tempFilters, setTempFilters] = useState({
                 servicetype: "",
@@ -89,6 +90,10 @@ const OrderHistory = () => {
 
         useEffect(() => {
                 if (isInitialLoad) return;
+                if (skipNextSearchEffectRef.current) {
+                        skipNextSearchEffectRef.current = false;
+                        return;
+                }
                 const timer = setTimeout(() => {
                         setPage(1);
                         fetchOrders(1, true, { [sortBy]: sortOrder }, filters, {}, searchText.trim());
@@ -166,15 +171,18 @@ const OrderHistory = () => {
         // Initial load with location state
         useEffect(() => {
                 const initialFilters = {};
+                let initialSearch = "";
 
                 if (location.state) {
-                        const { id, customername, orderid } = location.state;
+                        const { id, customername, orderid, orderno } = location.state;
 
                         if (id) {
                                 initialFilters.customerid = id;
                                 initialFilters.customername = customername;
                         }
-                        if (orderid) {
+                        if (orderno) {
+                                initialSearch = String(orderno).trim();
+                        } else if (orderid) {
                                 initialFilters._id = orderid;
                         }
 
@@ -182,7 +190,11 @@ const OrderHistory = () => {
                 }
 
                 setFilters(initialFilters);
-                fetchOrders(1, true, { _id: -1 }, initialFilters, {}, "");
+                if (initialSearch) {
+                        skipNextSearchEffectRef.current = true;
+                        setSearchText(initialSearch);
+                }
+                fetchOrders(1, true, { _id: -1 }, initialFilters, {}, initialSearch);
                 setIsInitialLoad(false);
         }, []);
 
@@ -367,6 +379,17 @@ const OrderHistory = () => {
                                                                         onChange={(e) => setSearchText(e.target.value)}
                                                                         onKeyDown={handleSearchKeyPress}
                                                                 />
+			{searchText && (
+				<button
+					type="button"
+					className="search-clear-btn"
+					onClick={() => setSearchText("")}
+					aria-label="Clear search"
+					title="Clear search"
+				>
+					<span className="material-symbols-outlined">close</span>
+				</button>
+			)}
                                                         </div>
                                                         {Method.tooltip(
                                                                 "Refresh",

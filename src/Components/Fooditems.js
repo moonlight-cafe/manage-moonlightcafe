@@ -617,6 +617,17 @@ function Fooditems() {
                                                                         onChange={(e) => setSearchText(e.target.value)}
                                                                         onKeyDown={handleSearchKeyPress}
                                                                 />
+			{searchText && (
+				<button
+					type="button"
+					className="search-clear-btn"
+					onClick={() => setSearchText("")}
+					aria-label="Clear search"
+					title="Clear search"
+				>
+					<span className="material-symbols-outlined">close</span>
+				</button>
+			)}
                                                         </div>
 
                                                         {canAdd && (

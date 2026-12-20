@@ -397,6 +397,7 @@ body.white-theme .popup-close-btn:hover {
 
 
 .loading-image {
+        display: inline-block;
         width: 100%;
         height: auto;
         max-width: 250px;
@@ -407,6 +408,12 @@ body.white-theme .popup-close-btn:hover {
         mask-size: 200% 100%;
         animation: shine 2s infinite;
         user-select: none;
+}
+
+.loading-image-logo {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1130 / 446;
 }
 
 .small-loader .loading-image {

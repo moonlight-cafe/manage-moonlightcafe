@@ -1,0 +1,660 @@
+/* ==========================================================================
+   MOONLIGHT CAFE — ADMIN RUNNING ORDERS (DARK & WHITE THEME SUPPORT)
+   ========================================================================== */
+
+.running-orders-page {
+        min-height: 100vh;
+        box-sizing: border-box;
+        color: #f1f5f9;
+        padding-bottom: 48px;
+}
+
+.running-orders-shell {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 20px 20px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        box-sizing: border-box;
+}
+
+/* Hero Header */
+.ro-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 18px;
+        padding: 20px 24px;
+        border: 1px solid rgba(var(--theme-color-rgb), 0.35);
+        background:
+                radial-gradient(circle at top right, rgba(var(--theme-color-rgb), 0.16), transparent 52%),
+                linear-gradient(135deg, rgba(16, 18, 26, 0.92), rgba(var(--theme-color-rgb), 0.08));
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+}
+
+.ro-hero-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+}
+
+.ro-hero-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: rgba(var(--theme-color-rgb), 0.15);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--theme-color);
+        flex-shrink: 0;
+}
+
+.ro-hero-icon .material-symbols-outlined {
+        font-size: 27px;
+}
+
+.ro-hero-copy {
+        text-align: left;
+        min-width: 0;
+}
+
+.ro-title-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+}
+
+.ro-hero-copy h1 {
+        margin: 0;
+        font-size: clamp(21px, 3vw, 27px);
+        font-weight: 700;
+        color: var(--theme-color);
+}
+
+.ro-hero-copy p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.68);
+}
+
+.ro-live-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.9px;
+        color: #34d399;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.ro-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 8px #34d399;
+        animation: roPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes roPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.ro-refresh-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+}
+
+.ro-refresh-btn .material-symbols-outlined {
+        font-size: 18px;
+}
+
+.ro-spin {
+        animation: roSpin 0.8s linear infinite;
+}
+
+@keyframes roSpin {
+        to { transform: rotate(360deg); }
+}
+
+/* KPI Stats */
+.ro-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+}
+
+.ro-stat-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        border: 1px solid rgba(var(--theme-color-rgb), 0.24);
+        background: linear-gradient(135deg, rgba(16, 18, 26, 0.88), rgba(var(--theme-color-rgb), 0.06));
+        text-align: left;
+}
+
+.ro-stat-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: rgba(var(--theme-color-rgb), 0.14);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.3);
+        color: var(--theme-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+}
+
+.ro-stat-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+}
+
+.ro-stat-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: rgba(255, 255, 255, 0.58);
+}
+
+.ro-stat-val {
+        font-size: 21px;
+        font-weight: 800;
+        color: var(--theme-color);
+        line-height: 1.15;
+}
+
+/* Toolbar */
+.ro-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+}
+
+.ro-filter-pills {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px;
+        border-radius: 12px;
+        background: rgba(16, 18, 26, 0.78);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.24);
+}
+
+.ro-pill-btn {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.68);
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+}
+
+.ro-pill-btn .material-symbols-outlined {
+        font-size: 17px;
+}
+
+.ro-pill-btn.active {
+        color: var(--theme-color);
+        background: rgba(var(--theme-color-rgb), 0.16);
+        border-color: rgba(var(--theme-color-rgb), 0.45);
+}
+
+.ro-search-wrap {
+        flex: 1;
+        max-width: 340px;
+        min-width: 220px;
+}
+
+/* Orders Grid */
+.ro-orders-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 16px;
+        align-items: start;
+}
+
+.ro-order-card {
+        border-radius: 18px;
+        padding: 18px;
+        border: 1px solid rgba(var(--theme-color-rgb), 0.26);
+        background:
+                radial-gradient(circle at top right, rgba(var(--theme-color-rgb), 0.1), transparent 48%),
+                linear-gradient(155deg, rgba(16, 18, 26, 0.9), rgba(var(--theme-color-rgb), 0.04));
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        text-align: left;
+}
+
+.ro-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+}
+
+.ro-badges {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+}
+
+.ro-service-badge,
+.ro-time-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+}
+
+.ro-service-badge .material-symbols-outlined,
+.ro-time-badge .material-symbols-outlined {
+        font-size: 15px;
+}
+
+.ro-service-badge.dinein {
+        color: var(--theme-color);
+        background: rgba(var(--theme-color-rgb), 0.14);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.38);
+}
+
+.ro-service-badge.takeaway {
+        color: #fbbf24;
+        background: rgba(251, 191, 36, 0.14);
+        border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+.ro-time-badge {
+        color: rgba(255, 255, 255, 0.72);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ro-order-total {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--theme-color);
+        font-variant-numeric: tabular-nums;
+}
+
+/* Customer Row */
+.ro-customer-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.ro-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: rgba(var(--theme-color-rgb), 0.16);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.35);
+        color: var(--theme-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13.5px;
+        font-weight: 800;
+        flex-shrink: 0;
+}
+
+.ro-cust-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+}
+
+.ro-cust-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: #f8fafc;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+}
+
+.ro-cust-sub {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.56);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+}
+
+/* Assigned Staff Grid */
+.ro-staff-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+}
+
+.ro-staff-chip {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 11px;
+        border-radius: 12px;
+        min-width: 0;
+}
+
+.ro-staff-chip.assigned {
+        background: rgba(var(--theme-color-rgb), 0.1);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.35);
+}
+
+.ro-staff-chip.unassigned {
+        background: rgba(251, 191, 36, 0.08);
+        border: 1px dashed rgba(251, 191, 36, 0.4);
+}
+
+.ro-staff-icon {
+        font-size: 19px;
+        color: var(--theme-color);
+        flex-shrink: 0;
+}
+
+.ro-staff-chip.unassigned .ro-staff-icon {
+        color: #fbbf24;
+}
+
+.ro-staff-copy {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+}
+
+.ro-staff-role {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: rgba(255, 255, 255, 0.56);
+}
+
+.ro-staff-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #f8fafc;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+}
+
+.ro-staff-chip.unassigned .ro-staff-name {
+        color: #fbbf24;
+}
+
+/* Ordered Items */
+.ro-items-box {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+}
+
+.ro-items-head {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: rgba(255, 255, 255, 0.5);
+}
+
+.ro-items-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        max-height: 220px;
+        overflow-y: auto;
+        padding-right: 0;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+}
+
+.ro-items-list::-webkit-scrollbar {
+        display: none;
+}
+
+.ro-item-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ro-item-thumb {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
+}
+
+.ro-item-thumb-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(var(--theme-color-rgb), 0.12);
+        color: var(--theme-color);
+}
+
+.ro-item-name {
+        flex: 1;
+        min-width: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: #f1f5f9;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+}
+
+.ro-item-qty {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--theme-color);
+        background: rgba(var(--theme-color-rgb), 0.14);
+        padding: 2px 7px;
+        border-radius: 6px;
+        flex-shrink: 0;
+}
+
+.ro-item-price {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.85);
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+}
+
+/* Loader / Empty */
+.ro-loader-wrap {
+        min-height: 50vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+}
+
+.ro-empty-card {
+        border-radius: 18px;
+        padding: 40px 24px;
+        border: 1px solid rgba(var(--theme-color-rgb), 0.22);
+        background: rgba(16, 18, 26, 0.72);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+}
+
+.ro-empty-note {
+        margin: 0;
+        font-size: 13.5px;
+        color: rgba(255, 255, 255, 0.65);
+        text-align: center;
+}
+
+/* White / Light Theme Overrides */
+[data-theme="white"] .running-orders-page,
+body.white-theme .running-orders-page {
+        color: #0f172a;
+}
+
+[data-theme="white"] .ro-hero,
+[data-theme="white"] .ro-stat-card,
+[data-theme="white"] .ro-order-card,
+[data-theme="white"] .ro-empty-card,
+body.white-theme .ro-hero,
+body.white-theme .ro-stat-card,
+body.white-theme .ro-order-card,
+body.white-theme .ro-empty-card {
+        background:
+                radial-gradient(circle at top right, rgba(var(--theme-color-rgb), 0.1), transparent 52%),
+                rgba(255, 255, 255, 0.92);
+        border-color: rgba(var(--theme-color-rgb), 0.3);
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="white"] .ro-filter-pills,
+body.white-theme .ro-filter-pills {
+        background: rgba(255, 255, 255, 0.9);
+        border-color: rgba(var(--theme-color-rgb), 0.3);
+}
+
+[data-theme="white"] .ro-pill-btn,
+body.white-theme .ro-pill-btn {
+        color: #475569;
+}
+
+[data-theme="white"] .ro-hero-copy p,
+[data-theme="white"] .ro-stat-label,
+[data-theme="white"] .ro-cust-sub,
+[data-theme="white"] .ro-staff-role,
+[data-theme="white"] .ro-items-head,
+[data-theme="white"] .ro-empty-note,
+body.white-theme .ro-hero-copy p,
+body.white-theme .ro-stat-label,
+body.white-theme .ro-cust-sub,
+body.white-theme .ro-staff-role,
+body.white-theme .ro-items-head,
+body.white-theme .ro-empty-note {
+        color: #64748b;
+}
+
+[data-theme="white"] .ro-cust-name,
+[data-theme="white"] .ro-staff-name,
+[data-theme="white"] .ro-item-name,
+[data-theme="white"] .ro-item-price,
+body.white-theme .ro-cust-name,
+body.white-theme .ro-staff-name,
+body.white-theme .ro-item-name,
+body.white-theme .ro-item-price {
+        color: #0f172a;
+}
+
+[data-theme="white"] .ro-customer-row,
+body.white-theme .ro-customer-row {
+        border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="white"] .ro-item-row,
+[data-theme="white"] .ro-time-badge,
+body.white-theme .ro-item-row,
+body.white-theme .ro-time-badge {
+        background: rgba(248, 250, 252, 0.95);
+        border-color: rgba(15, 23, 42, 0.08);
+        color: #334155;
+}
+
+[data-theme="white"] .ro-service-badge.takeaway,
+[data-theme="white"] .ro-staff-chip.unassigned .ro-staff-name,
+[data-theme="white"] .ro-staff-chip.unassigned .ro-staff-icon,
+body.white-theme .ro-service-badge.takeaway,
+body.white-theme .ro-staff-chip.unassigned .ro-staff-name,
+body.white-theme .ro-staff-chip.unassigned .ro-staff-icon {
+        color: #b45309;
+}
+
+[data-theme="white"] .ro-live-pill,
+body.white-theme .ro-live-pill {
+        color: #059669;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+        .ro-stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+}
+
+@media (max-width: 640px) {
+        .running-orders-shell {
+                padding: 14px 12px 24px;
+        }
+
+        .ro-orders-grid {
+                grid-template-columns: 1fr;
+        }
+
+        .ro-staff-grid {
+                grid-template-columns: 1fr;
+        }
+
+        .ro-search-wrap {
+                max-width: 100%;
+                width: 100%;
+        }
+
+        .ro-filter-pills {
+                width: 100%;
+                justify-content: space-between;
+        }
+
+        .ro-pill-btn {
+                flex: 1;
+                justify-content: center;
+                padding: 0 8px;
+        }
+}
