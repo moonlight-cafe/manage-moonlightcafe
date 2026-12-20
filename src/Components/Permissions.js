@@ -12,6 +12,37 @@ function Permissions() {
         const [searchText, setSearchText] = useState("");
         const [selectedRoleId, setSelectedRoleId] = useState("");
         const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+        const [overrideUsers, setOverrideUsers] = useState([]);
+        const [hasIndividualRights, setHasIndividualRights] = useState(false);
+        const [overridesLoading, setOverridesLoading] = useState(false);
+        const [clearingOverrides, setClearingOverrides] = useState(false);
+        const [permTick, setPermTick] = useState(0);
+
+        useEffect(() => {
+                const handlePermsUpdated = () => setPermTick((t) => t + 1);
+                window.addEventListener("permissionsUpdated", handlePermsUpdated);
+                return () => window.removeEventListener("permissionsUpdated", handlePermsUpdated);
+        }, []);
+
+        const currentAdmin = Method.checkLoginStatus()?.data || {};
+        const currentUserId = currentAdmin?._id ? String(currentAdmin._id) : "";
+        const currentUserRoleId = currentAdmin?.roleid ? String(currentAdmin.roleid) : "";
+        const currentUserRoleName = String(currentAdmin?.role || "").toLowerCase();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        const canUpdateRights = React.useMemo(() => Method.canAccess("/permissions", "update"), [permTick]);
+
+        const selectedRoleForGuard = userRoles.find((r) => r._id === selectedRoleId);
+        const isEditingSelf = Boolean(
+                selectedEmployeeId && currentUserId && String(selectedEmployeeId) === currentUserId
+        );
+        const isEditingSelfRole = Boolean(
+                !selectedEmployeeId &&
+                        selectedRoleId &&
+                        ((currentUserRoleId && String(selectedRoleId) === currentUserRoleId) ||
+                                (currentUserRoleName &&
+                                        String(selectedRoleForGuard?.role || "").toLowerCase() === currentUserRoleName))
+        );
+        const canModifyCurrent = canUpdateRights && !isEditingSelf && !isEditingSelfRole;
         const desktopRoleDropdownRef = useRef(null);
         const desktopEmployeeDropdownRef = useRef(null);
         const mobileRoleDropdownRef = useRef(null);
@@ -58,6 +89,9 @@ function Permissions() {
                                                 ? rolesRes.data
                                                 : rolesRes.data?.data || [];
                                         setUserRoles(data);
+                                        if (data.length > 0 && data[0]?._id) {
+                                                setSelectedRoleId((prev) => prev || data[0]._id);
+                                        }
                                 }
 
                                 if (employeesRes?.status === 200) {
@@ -100,31 +134,78 @@ function Permissions() {
                 }
         }, [selectedRoleId, selectedEmployeeId]);
 
+        const loadOverrides = useCallback(async (roleId = selectedRoleId, employeeId = selectedEmployeeId) => {
+                if (!roleId) {
+                        setOverrideUsers([]);
+                        setHasIndividualRights(false);
+                        return;
+                }
+
+                setOverridesLoading(true);
+                try {
+                        const payload = employeeId
+                                ? { roleid: roleId, employeeid: employeeId }
+                                : { roleid: roleId };
+                        const res = await API.GetPermissionOverrides(payload);
+                        if (res?.status === 200 && res?.data) {
+                                setOverrideUsers(Array.isArray(res.data.overrideUsers) ? res.data.overrideUsers : []);
+                                setHasIndividualRights(Boolean(res.data.hasIndividualRights));
+                        } else {
+                                setOverrideUsers([]);
+                                setHasIndividualRights(false);
+                        }
+                } catch (err) {
+                        setOverrideUsers([]);
+                        setHasIndividualRights(false);
+                } finally {
+                        setOverridesLoading(false);
+                }
+        }, [selectedRoleId, selectedEmployeeId]);
+
         useEffect(() => {
                 loadPermissions(selectedRoleId, selectedEmployeeId);
-        }, [selectedRoleId, selectedEmployeeId, loadPermissions]);
+                loadOverrides(selectedRoleId, selectedEmployeeId);
+        }, [selectedRoleId, selectedEmployeeId, loadPermissions, loadOverrides]);
+
+        const isFieldAllowed = (item, field) => {
+                if (!item || field === "view") return true;
+                if (field === "insert") return item.allow_insert !== 0;
+                if (field === "update") return item.allow_update !== 0;
+                if (field === "delete") return item.allow_delete !== 0;
+                return true;
+        };
 
         const applyViewDependency = (item, field, nextValue) => {
-                const updated = { ...item, [field]: nextValue };
-
-                if (field === "view" && nextValue === 0) {
-                        updated.insert = 0;
-                        updated.update = 0;
-                        updated.delete = 0;
+                const updated = { ...item };
+                if (field === "view") {
+                        updated.view = nextValue;
+                        if (nextValue === 0) {
+                                updated.insert = 0;
+                                updated.update = 0;
+                                updated.delete = 0;
+                        }
+                        return updated;
                 }
 
-                if (field !== "view" && nextValue === 1) {
+                if (!isFieldAllowed(item, field)) {
+                        updated[field] = 0;
+                        return updated;
+                }
+
+                updated[field] = nextValue;
+                if (nextValue === 1) {
                         updated.view = 1;
                 }
-
                 return updated;
         };
 
         const togglePermission = (id, field) => {
+                if (!canModifyCurrent) return;
                 setPermissions((prev) =>
                         prev.map((p) => {
                                 const key = p._id || p.menu_id;
                                 if (key !== id && p._id !== id && p.menu_id !== id) return p;
+                                if (!isFieldAllowed(p, field)) return p;
                                 const nextValue = p[field] === 1 ? 0 : 1;
                                 return applyViewDependency(p, field, nextValue);
                         })
@@ -132,6 +213,18 @@ function Permissions() {
         };
 
         const handleSavePermissions = async () => {
+                if (!canUpdateRights) {
+                        showPopup("You only have view rights and cannot update permissions.");
+                        return;
+                }
+                if (isEditingSelf) {
+                        showPopup("You cannot update your own rights.");
+                        return;
+                }
+                if (isEditingSelfRole) {
+                        showPopup("You cannot update your own role's rights.");
+                        return;
+                }
                 if (!selectedRoleId) {
                         showPopup("Select a role first");
                         return;
@@ -149,15 +242,16 @@ function Permissions() {
                                         menu_alias: p.menu_alias,
                                         menu_id: p.menu_id,
                                         view: p.view ? 1 : 0,
-                                        insert: p.insert ? 1 : 0,
-                                        update: p.update ? 1 : 0,
-                                        delete: p.delete ? 1 : 0,
+                                        insert: isFieldAllowed(p, "insert") && p.insert ? 1 : 0,
+                                        update: isFieldAllowed(p, "update") && p.update ? 1 : 0,
+                                        delete: isFieldAllowed(p, "delete") && p.delete ? 1 : 0,
                                 })),
                         };
 
                         const res = await API.AddUpdatePermissions(payload);
                         if (res?.status === 200) {
                                 showPopup(res.message || "Permissions updated", "success");
+                                await loadOverrides(selectedRoleId, selectedEmployeeId);
                                 try {
                                         await API.LoginData();
                                 } catch (e) {}
@@ -169,6 +263,170 @@ function Permissions() {
                 } finally {
                         setLoading(false);
                 }
+        };
+
+        const handleClearIndividualRights = async () => {
+                if (!selectedEmployeeId) return;
+                if (!canUpdateRights) {
+                        showPopup("You only have view rights and cannot clear permissions.");
+                        return;
+                }
+                if (isEditingSelf) {
+                        showPopup("You cannot clear your own individual rights.");
+                        return;
+                }
+                setClearingOverrides(true);
+                try {
+                        const payload = selectedRoleId
+                                ? { roleid: selectedRoleId, employeeid: selectedEmployeeId }
+                                : { employeeid: selectedEmployeeId };
+                        const res = await API.ClearIndividualPermissions(payload);
+                        if (res?.status === 200) {
+                                showPopup(res.message || "Individual rights cleared", "success");
+                                await Promise.all([
+                                        loadPermissions(selectedRoleId, selectedEmployeeId),
+                                        loadOverrides(selectedRoleId, selectedEmployeeId)
+                                ]);
+                                try {
+                                        await API.LoginData();
+                                } catch (e) {}
+                        } else {
+                                showPopup(res?.message || "Failed to clear individual rights");
+                        }
+                } catch (err) {
+                        showPopup("Failed to clear individual rights");
+                } finally {
+                        setClearingOverrides(false);
+                }
+        };
+
+        const renderAccessRestrictionBanner = () => {
+                if (!selectedRoleId) return null;
+                if (!canUpdateRights) {
+                        return (
+                                <div className="permissions-override-banner restriction">
+                                        <div className="permissions-override-msg">
+                                                <span className="material-symbols-outlined permissions-override-icon">lock</span>
+                                                <span className="permissions-override-text">
+                                                        Read-only access — you have view rights only and cannot update permissions.
+                                                </span>
+                                        </div>
+                                </div>
+                        );
+                }
+                if (isEditingSelf) {
+                        return (
+                                <div className="permissions-override-banner restriction">
+                                        <div className="permissions-override-msg">
+                                                <span className="material-symbols-outlined permissions-override-icon">block</span>
+                                                <span className="permissions-override-text">
+                                                        You cannot update your own rights.
+                                                </span>
+                                        </div>
+                                </div>
+                        );
+                }
+                if (isEditingSelfRole) {
+                        return (
+                                <div className="permissions-override-banner restriction">
+                                        <div className="permissions-override-msg">
+                                                <span className="material-symbols-outlined permissions-override-icon">block</span>
+                                                <span className="permissions-override-text">
+                                                        You cannot update your own role&apos;s rights.
+                                                </span>
+                                        </div>
+                                </div>
+                        );
+                }
+                return null;
+        };
+
+        const renderOverrideBanner = () => {
+                if (!selectedRoleId) return null;
+
+                if (overridesLoading) {
+                        return (
+                                <div className="permissions-override-banner loading">
+                                        <span className="material-symbols-outlined permissions-override-icon">info</span>
+                                        <span className="permissions-override-text">Checking rights configuration...</span>
+                                </div>
+                        );
+                }
+
+                // Case 2: Employee selected & HAS individual rights overriding the role
+                if (selectedEmployeeId && hasIndividualRights) {
+                        return (
+                                <div className="permissions-override-banner has-override row-layout">
+                                        <div className="permissions-override-msg">
+                                                <span className="material-symbols-outlined permissions-override-icon">info</span>
+                                                <span className="permissions-override-text">
+                                                        User has individual rights overriding the role.
+                                                </span>
+                                        </div>
+                                        <button
+                                                type="button"
+                                                className="main-cancle-btn permissions-clear-btn"
+                                                disabled={!canModifyCurrent || clearingOverrides || loading}
+                                                onClick={handleClearIndividualRights}
+                                        >
+                                                {clearingOverrides ? "Clearing..." : "Clear Individual Rights"}
+                                        </button>
+                                </div>
+                        );
+                }
+
+                // Case 3: Employee selected & NO individual rights (using role-based rights)
+                if (selectedEmployeeId && !hasIndividualRights) {
+                        return (
+                                <div className="permissions-override-banner">
+                                        <div className="permissions-override-msg">
+                                                <span className="material-symbols-outlined permissions-override-icon">info</span>
+                                                <span className="permissions-override-text">
+                                                        Using role-based rights. Modify below and click &apos;Save&apos; to set individual rights.
+                                                </span>
+                                        </div>
+                                </div>
+                        );
+                }
+
+                // Case 1: Only Role selected & HAS users with individual overrides
+                if (!selectedEmployeeId && overrideUsers.length > 0) {
+                        return (
+                                <div className="permissions-override-banner has-users">
+                                        <div className="permissions-override-msg">
+                                                <span className="material-symbols-outlined permissions-override-icon">info</span>
+                                                <span className="permissions-override-text">
+                                                        Role-based rights active. Following users have individual overrides:
+                                                </span>
+                                        </div>
+                                        <div className="permissions-override-chips" role="tablist" aria-label="Users with individual overrides">
+                                                {overrideUsers.map((usr) => (
+                                                        <button
+                                                                key={usr._id}
+                                                                type="button"
+                                                                className="permissions-override-chip"
+                                                                onClick={() => setSelectedEmployeeId(usr._id)}
+                                                                title={`View ${usr.name}'s individual rights`}
+                                                        >
+                                                                {usr.name}
+                                                        </button>
+                                                ))}
+                                        </div>
+                                </div>
+                        );
+                }
+
+                // Case 4: Only Role selected & NO users with individual overrides
+                return (
+                        <div className="permissions-override-banner">
+                                <div className="permissions-override-msg">
+                                        <span className="material-symbols-outlined permissions-override-icon">info</span>
+                                        <span className="permissions-override-text">
+                                                Role-based rights active. No individual overrides set.
+                                        </span>
+                                </div>
+                        </div>
+                );
         };
 
         const handleReset = () => {
@@ -194,12 +452,17 @@ function Permissions() {
                 );
         });
 
-        const isColumnChecked = (field) =>
-                filteredPermissions.length > 0 && filteredPermissions.every((p) => p[field] === 1);
+        const isColumnChecked = (field) => {
+                const eligible = filteredPermissions.filter((p) => isFieldAllowed(p, field));
+                return eligible.length > 0 && eligible.every((p) => p[field] === 1);
+        };
 
         const toggleColumn = (field) => {
+                if (!canModifyCurrent) return;
+                const eligible = filteredPermissions.filter((p) => isFieldAllowed(p, field));
+                if (eligible.length === 0) return;
                 const next = isColumnChecked(field) ? 0 : 1;
-                const visibleKeySet = new Set(filteredPermissions.map((p) => p._id || p.menu_id));
+                const visibleKeySet = new Set(eligible.map((p) => p._id || p.menu_id));
                 setPermissions((prev) =>
                         prev.map((p) => {
                                 const key = p._id || p.menu_id;
@@ -209,14 +472,25 @@ function Permissions() {
                 );
         };
 
+        const isRowAllChecked = (item) => {
+                const supportedFields = ["view", "insert", "update", "delete"].filter((f) => isFieldAllowed(item, f));
+                return supportedFields.length > 0 && supportedFields.every((f) => item[f] === 1);
+        };
+
         const toggleRow = (id) => {
+                if (!canModifyCurrent) return;
                 setPermissions((prev) =>
                         prev.map((p) => {
                                 const key = p._id || p.menu_id;
                                 if (key !== id && p._id !== id && p.menu_id !== id) return p;
-                                const allOn = p.view === 1 && p.insert === 1 && p.update === 1 && p.delete === 1;
-                                const next = allOn ? 0 : 1;
-                                return { ...p, view: next, insert: next, update: next, delete: next };
+                                const next = isRowAllChecked(p) ? 0 : 1;
+                                return {
+                                        ...p,
+                                        view: next,
+                                        insert: isFieldAllowed(p, "insert") ? next : 0,
+                                        update: isFieldAllowed(p, "update") ? next : 0,
+                                        delete: isFieldAllowed(p, "delete") ? next : 0
+                                };
                         })
                 );
         };
@@ -240,22 +514,47 @@ function Permissions() {
                 if (!stillValid) setSelectedEmployeeId("");
         }, [filteredEmployees, selectedEmployeeId]);
 
-        const renderCheckbox = (checked, onChange, disabled = false) => (
-                <label className={`premium-checkbox-wrapper ${disabled ? "disabled" : ""}`} style={{ padding: 0, gap: 0, margin: 0 }}>
-                        <input
-                                type="checkbox"
-                                className="premium-checkbox-input"
-                                checked={!!checked}
-                                onChange={onChange}
-                                disabled={disabled}
-                        />
-                        <span className="premium-checkbox-tile">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="premium-check-svg">
-                                        <polyline points="4 12 9 17 20 6"></polyline>
-                                </svg>
-                        </span>
-                </label>
-        );
+        const renderCheckbox = (checked, onChange, disabled = false, notApplicable = false) => {
+                if (notApplicable) {
+                        return (
+                                <label
+                                        className="premium-checkbox-wrapper disabled not-applicable"
+                                        style={{ padding: 0, gap: 0, margin: 0 }}
+                                        aria-disabled="true"
+                                >
+                                        <input
+                                                type="checkbox"
+                                                className="premium-checkbox-input"
+                                                checked={false}
+                                                disabled
+                                                readOnly
+                                        />
+                                        <span className="premium-checkbox-tile na-dash-tile">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" className="na-dash-svg">
+                                                        <line x1="6" y1="12" x2="18" y2="12"></line>
+                                                </svg>
+                                        </span>
+                                </label>
+                        );
+                }
+
+                return (
+                        <label className={`premium-checkbox-wrapper ${disabled ? "disabled" : ""}`} style={{ padding: 0, gap: 0, margin: 0 }}>
+                                <input
+                                        type="checkbox"
+                                        className="premium-checkbox-input"
+                                        checked={!!checked}
+                                        onChange={onChange}
+                                        disabled={disabled}
+                                />
+                                <span className="premium-checkbox-tile">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="premium-check-svg">
+                                                <polyline points="4 12 9 17 20 6"></polyline>
+                                        </svg>
+                                </span>
+                        </label>
+                );
+        };
 
         return (
                 <>
@@ -368,14 +667,14 @@ function Permissions() {
 							<button
 								className="main-btn"
 								onClick={handleReset}
-								disabled={loading}
+								disabled={loading || !canModifyCurrent}
 							>
 								Reset
 							</button>
 							<button
 								className="main-btn"
 								onClick={handleSavePermissions}
-								disabled={loading || (!selectedRoleId && !selectedEmployeeId)}
+								disabled={loading || !canModifyCurrent || (!selectedRoleId && !selectedEmployeeId)}
 							>
 								Save
 							</button>
@@ -471,7 +770,10 @@ function Permissions() {
 						</div>
 					</div>
 
-                                        <div className="common-table-container">
+                                        {renderAccessRestrictionBanner()}
+                                        {renderOverrideBanner()}
+
+                                        <div className={`common-table-container ${!canModifyCurrent ? "permissions-table-readonly" : ""}`}>
                                                 <div className="common-table-wrapper">
                                                         <table className="common-table">
                                                                 <thead>
@@ -511,35 +813,77 @@ function Permissions() {
                                                                                                 <tr key={itemKey}>
                                                                                                         <td className="common-table-td">
                                                                                                                 <div className="th-content">
-                                                                                                                        <span className="mr-5">{item.menu_name}</span>
+                                                                                                                        <span className="mr-5">
+                                                                                                                                {item.menu_name}
+                                                                                                                                {item.istab === 1 && (
+                                                                                                                                        <span
+                                                                                                                                                style={{
+                                                                                                                                                        marginLeft: "6px",
+                                                                                                                                                        fontSize: "10px",
+                                                                                                                                                        fontWeight: 700,
+                                                                                                                                                        padding: "2px 6px",
+                                                                                                                                                        borderRadius: "6px",
+                                                                                                                                                        border: "1px solid rgba(var(--theme-color-rgb), 0.45)",
+                                                                                                                                                        background: "rgba(var(--theme-color-rgb), 0.14)",
+                                                                                                                                                        color: "var(--theme-color)",
+                                                                                                                                                        verticalAlign: "middle",
+                                                                                                                                                        letterSpacing: "0.5px"
+                                                                                                                                                }}
+                                                                                                                                        >
+                                                                                                                                                TAB
+                                                                                                                                        </span>
+                                                                                                                                )}
+                                                                                                                        </span>
                                                                                                                         {renderCheckbox(
-                                                                                                                                item.view === 1 && item.insert === 1 && item.update === 1 && item.delete === 1,
-                                                                                                                                () => toggleRow(itemKey)
+                                                                                                                                isRowAllChecked(item),
+                                                                                                                                () => toggleRow(itemKey),
+                                                                                                                                !canModifyCurrent
                                                                                                                         )}
                                                                                                                 </div>
                                                                                                         </td>
                                                                                                         <td className="common-table-td">
                                                                                                                 {Method.tooltip(
                                                                                                                         item.view === 1 ? "Allowed" : "Denied",
-                                                                                                                        renderCheckbox(item.view === 1, () => togglePermission(itemKey, "view"))
+                                                                                                                        renderCheckbox(item.view === 1, () => togglePermission(itemKey, "view"), !canModifyCurrent)
                                                                                                                 )}
                                                                                                         </td>
                                                                                                         <td className="common-table-td">
                                                                                                                 {Method.tooltip(
-                                                                                                                        item.insert === 1 ? "Allowed" : "Denied",
-                                                                                                                        renderCheckbox(item.insert === 1, () => togglePermission(itemKey, "insert"))
+                                                                                                                        !isFieldAllowed(item, "insert")
+                                                                                                                                ? "Not applicable for this menu"
+                                                                                                                                : item.insert === 1 ? "Allowed" : "Denied",
+                                                                                                                        renderCheckbox(
+                                                                                                                                item.insert === 1,
+                                                                                                                                () => togglePermission(itemKey, "insert"),
+                                                                                                                                !canModifyCurrent,
+                                                                                                                                !isFieldAllowed(item, "insert")
+                                                                                                                        )
                                                                                                                 )}
                                                                                                         </td>
                                                                                                         <td className="common-table-td">
                                                                                                                 {Method.tooltip(
-                                                                                                                        item.update === 1 ? "Allowed" : "Denied",
-                                                                                                                        renderCheckbox(item.update === 1, () => togglePermission(itemKey, "update"))
+                                                                                                                        !isFieldAllowed(item, "update")
+                                                                                                                                ? "Not applicable for this menu"
+                                                                                                                                : item.update === 1 ? "Allowed" : "Denied",
+                                                                                                                        renderCheckbox(
+                                                                                                                                item.update === 1,
+                                                                                                                                () => togglePermission(itemKey, "update"),
+                                                                                                                                !canModifyCurrent,
+                                                                                                                                !isFieldAllowed(item, "update")
+                                                                                                                        )
                                                                                                                 )}
                                                                                                         </td>
                                                                                                         <td className="common-table-td">
                                                                                                                 {Method.tooltip(
-                                                                                                                        item.delete === 1 ? "Allowed" : "Denied",
-                                                                                                                        renderCheckbox(item.delete === 1, () => togglePermission(itemKey, "delete"))
+                                                                                                                        !isFieldAllowed(item, "delete")
+                                                                                                                                ? "Not applicable for this menu"
+                                                                                                                                : item.delete === 1 ? "Allowed" : "Denied",
+                                                                                                                        renderCheckbox(
+                                                                                                                                item.delete === 1,
+                                                                                                                                () => togglePermission(itemKey, "delete"),
+                                                                                                                                !canModifyCurrent,
+                                                                                                                                !isFieldAllowed(item, "delete")
+                                                                                                                        )
                                                                                                                 )}
                                                                                                         </td>
                                                                                                 </tr>

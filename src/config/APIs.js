@@ -489,6 +489,14 @@ export default class APIs {
                 return this.safePost(`permissions/addupdate`, payload);
         }
 
+        GetPermissionOverrides(payload) {
+                return this.safePost(`permissions/overrides`, payload);
+        }
+
+        ClearIndividualPermissions(payload) {
+                return this.safePost(`permissions/overrides/clear`, payload);
+        }
+
         AddEmployees(payload) {
                 return this.safePost(`employee/add`, payload);
         }
@@ -581,5 +589,18 @@ export default class APIs {
 
         RemoveShiftAssign(id) {
                 return this.safePost(`shift/assign/delete`, { _id: id });
+        }
+
+        // ⚙️ SETTINGS
+        GetSettings() {
+                return this.safePost(`settings/get`, {});
+        }
+
+        UpdateSettings(payload) {
+                return this.safePost(`settings/update`, payload);
+        }
+
+        ToggleShopStatus(isOpen) {
+                return this.safePost(`settings/toggle-status`, { isOpen });
         }
 }

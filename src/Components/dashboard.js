@@ -90,10 +90,37 @@ const getDateRangeFromPreset = (value) => {
   return { from, to };
 };
 
+const useIsWhiteTheme = () => {
+  const [isWhite, setIsWhite] = useState(() => {
+    try {
+      const m = Method.getThemeMode?.() || localStorage.getItem("themeMode") || "dark";
+      return m.toLowerCase() === "white" || m.toLowerCase() === "light";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const sync = () => {
+      const attr = document.documentElement?.getAttribute("data-theme") || "";
+      setIsWhite(attr.toLowerCase() === "white" || document.body?.classList?.contains("white-theme"));
+    };
+    window.addEventListener("themeModeChanged", sync);
+    window.addEventListener("adminDataUpdated", sync);
+    return () => {
+      window.removeEventListener("themeModeChanged", sync);
+      window.removeEventListener("adminDataUpdated", sync);
+    };
+  }, []);
+
+  return isWhite;
+};
+
 const RevenueTrendChart = ({ data }) => {
   const [hoveredDataKey, setHoveredDataKey] = useState(null);
   const [hiddenDataKeys, setHiddenDataKeys] = useState({ revenue: false, orders: false });
   const [, setChartTheme] = useState(() => Config.themeColors[0]);
+  const isWhite = useIsWhiteTheme();
 
   useEffect(() => {
     const handleThemeChange = () => setChartTheme(Config.themeColors[0]);
@@ -104,6 +131,11 @@ const RevenueTrendChart = ({ data }) => {
   const colors = Config.themeColors;
   const primaryThemeColor = colors[0];
   const secondaryThemeColor = colors[1];
+  const axisColor = isWhite ? "#475569" : "#9ca3af";
+  const legendColor = isWhite ? "#1e293b" : "#e5e7eb";
+  const tooltipStyle = isWhite
+    ? { background: "rgba(255, 255, 255, 0.96)", border: "1px solid var(--theme-color)", borderRadius: 8, color: "#0f172a", boxShadow: "0 8px 24px rgba(15, 23, 42, 0.12)" }
+    : { background: "rgba(18, 22, 28, 0.95)", border: "1px solid var(--theme-color)", borderRadius: 8, color: "#f1f5f9" };
 
   const handleLegendMouseEnter = (o) => setHoveredDataKey(o.dataKey);
   const handleLegendMouseLeave = () => setHoveredDataKey(null);
@@ -122,7 +154,7 @@ const RevenueTrendChart = ({ data }) => {
               style={{
                 display: "flex", alignItems: "center", marginRight: 20, cursor: "pointer",
                 opacity: isHidden ? 0.4 : 1,
-                color: "#e5e7eb", fontWeight: 600, fontSize: 13,
+                color: legendColor, fontWeight: 600, fontSize: 13,
                 transition: "opacity 0.2s"
               }}
               onMouseEnter={() => handleLegendMouseEnter(entry)}
@@ -173,20 +205,18 @@ const RevenueTrendChart = ({ data }) => {
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--theme-color-rgb), 0.14)" />
         <XAxis
           dataKey="label"
-          stroke="#9ca3af"
+          stroke={axisColor}
           interval={0}
           angle={shouldRotate ? -45 : 0}
           textAnchor={shouldRotate ? "end" : "middle"}
           height={shouldRotate ? 65 : 30}
-          tick={{ fill: "#9ca3af", fontSize: shouldRotate ? (chartData.length > 20 ? 10 : 11) : 12 }}
+          tick={{ fill: axisColor, fontSize: shouldRotate ? (chartData.length > 20 ? 10 : 11) : 12 }}
           dx={shouldRotate ? -4 : 0}
           dy={shouldRotate ? 4 : 0}
         />
-        <YAxis yAxisId="left" stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
+        <YAxis yAxisId="left" stroke={axisColor} tick={{ fill: axisColor }} />
         <YAxis yAxisId="right" orientation="right" stroke={secondaryThemeColor} tick={{ fill: secondaryThemeColor }} />
-        <Tooltip
-          contentStyle={{ background: "rgba(18, 22, 28, 0.95)", border: "1px solid var(--theme-color)", borderRadius: 8, color: "#f1f5f9" }}
-        />
+        <Tooltip contentStyle={tooltipStyle} />
         <Legend content={renderLegend} verticalAlign="bottom" />
         <Area
           yAxisId="left"
@@ -615,6 +645,26 @@ const Dashboard = () => {
   const [dateRange, setDateRange] = useState(() => getDateRangeFromPreset("this_week"));
   const [globalRefreshTrigger, setGlobalRefreshTrigger] = useState(0);
   const [, setDashboardTheme] = useState(() => Config.themeColors[0]);
+  const isWhiteTheme = useIsWhiteTheme();
+  const barAxisColor = isWhiteTheme ? "#475569" : "#9ca3af";
+  const barTooltipStyle = isWhiteTheme
+    ? {
+      background: "rgba(255, 255, 255, 0.96)",
+      border: "1px solid rgba(var(--theme-color-rgb), 0.35)",
+      borderRadius: 12,
+      padding: "10px 15px",
+      boxShadow: "0 8px 24px rgba(15, 23, 42, 0.12)",
+      backdropFilter: "blur(8px)",
+    }
+    : {
+      background: "rgba(18, 22, 28, 0.95)",
+      border: "1px solid rgba(var(--theme-color-rgb), 0.3)",
+      borderRadius: 12,
+      padding: "10px 15px",
+      boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+      backdropFilter: "blur(8px)",
+    };
+  const barTooltipItemStyle = { color: isWhiteTheme ? "#0f172a" : "#e5e7eb", fontWeight: 600 };
 
   useEffect(() => {
     const handleThemeChange = () => setDashboardTheme(Config.themeColors[0]);
@@ -824,20 +874,13 @@ const Dashboard = () => {
                   <ResponsiveContainer width="100%" height={260}>
                     <BarChart data={data}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--theme-color-rgb), 0.14)" />
-                      <XAxis dataKey="name" stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
-                      <YAxis stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
+                      <XAxis dataKey="name" stroke={barAxisColor} tick={{ fill: barAxisColor }} />
+                      <YAxis stroke={barAxisColor} tick={{ fill: barAxisColor }} />
                       <Tooltip
                         cursor={{ fill: "rgba(var(--theme-color-rgb), 0.07)" }}
-                        contentStyle={{
-                          background: "rgba(18, 22, 28, 0.95)",
-                          border: "1px solid rgba(var(--theme-color-rgb), 0.3)",
-                          borderRadius: 12,
-                          padding: "10px 15px",
-                          boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
-                          backdropFilter: "blur(8px)",
-                        }}
+                        contentStyle={barTooltipStyle}
                         labelStyle={{ color: "var(--theme-color)", fontWeight: 700, marginBottom: 4 }}
-                        itemStyle={{ color: "#e5e7eb", fontWeight: 600 }}
+                        itemStyle={barTooltipItemStyle}
                         formatter={(value, name) => [value, "Count"]}
                       />
                       <Bar dataKey="value" radius={[8, 8, 0, 0]}>
@@ -874,20 +917,13 @@ const Dashboard = () => {
                   <ResponsiveContainer width="100%" height={320}>
                     <BarChart data={data} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--theme-color-rgb), 0.14)" />
-                      <XAxis type="number" stroke="#9ca3af" tick={{ fill: "#9ca3af" }} />
-                      <YAxis dataKey="name" type="category" stroke="#9ca3af" tick={{ fill: "#9ca3af", fontSize: 11 }} width={90} />
+                      <XAxis type="number" stroke={barAxisColor} tick={{ fill: barAxisColor }} />
+                      <YAxis dataKey="name" type="category" stroke={barAxisColor} tick={{ fill: barAxisColor, fontSize: 11 }} width={90} />
                       <Tooltip
                         cursor={{ fill: "rgba(var(--theme-color-rgb), 0.07)" }}
-                        contentStyle={{
-                          background: "rgba(18, 22, 28, 0.95)",
-                          border: "1px solid rgba(var(--theme-color-rgb), 0.3)",
-                          borderRadius: 12,
-                          padding: "10px 15px",
-                          boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
-                          backdropFilter: "blur(8px)",
-                        }}
+                        contentStyle={barTooltipStyle}
                         labelStyle={{ color: "var(--theme-color)", fontWeight: 700, marginBottom: 4 }}
-                        itemStyle={{ color: "#e5e7eb", fontWeight: 600 }}
+                        itemStyle={barTooltipItemStyle}
                         formatter={(value) => [value, "Orders Sold"]}
                       />
                       <Bar dataKey="orders" radius={[0, 8, 8, 0]}>

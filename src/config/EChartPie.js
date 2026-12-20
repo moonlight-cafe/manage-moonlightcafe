@@ -5,13 +5,31 @@ import { Config } from "./Init.js";
 
 const EChartPie = ({ data }) => {
   const [, setCurrentTheme] = React.useState(() => Config.themeColors[0]);
+  const [isWhite, setIsWhite] = React.useState(() => {
+    try {
+      const attr = document.documentElement?.getAttribute("data-theme") || "";
+      return attr.toLowerCase() === "white" || document.body?.classList?.contains("white-theme");
+    } catch {
+      return false;
+    }
+  });
 
   React.useEffect(() => {
     const handleThemeChange = () => {
       setCurrentTheme(Config.themeColors[0]);
     };
+    const handleModeChange = () => {
+      const attr = document.documentElement?.getAttribute("data-theme") || "";
+      setIsWhite(attr.toLowerCase() === "white" || document.body?.classList?.contains("white-theme"));
+    };
     window.addEventListener("themeColorChanged", handleThemeChange);
-    return () => window.removeEventListener("themeColorChanged", handleThemeChange);
+    window.addEventListener("themeModeChanged", handleModeChange);
+    window.addEventListener("adminDataUpdated", handleModeChange);
+    return () => {
+      window.removeEventListener("themeColorChanged", handleThemeChange);
+      window.removeEventListener("themeModeChanged", handleModeChange);
+      window.removeEventListener("adminDataUpdated", handleModeChange);
+    };
   }, []);
 
   // Filter out items with 0 value and remove "Other"
@@ -20,26 +38,31 @@ const EChartPie = ({ data }) => {
   );
 
   const colors = Config.themeColors;
+  const labelColor = isWhite ? "#334155" : "#cbd5e1";
 
   const option = {
     backgroundColor: "transparent",
     color: colors,
     tooltip: {
       trigger: "item",
-      backgroundColor: "rgba(18, 22, 28, 0.95)",
-      borderColor: "rgba(var(--theme-color-rgb), 0.3)",
+      backgroundColor: isWhite ? "rgba(255, 255, 255, 0.96)" : "rgba(18, 22, 28, 0.95)",
+      borderColor: "rgba(var(--theme-color-rgb), 0.35)",
       borderWidth: 1,
       padding: [12, 16],
       borderRadius: 8,
       textStyle: {
-        color: "#e5e7eb",
+        color: isWhite ? "#0f172a" : "#e5e7eb",
         fontSize: 13,
       },
-      extraCssText: "box-shadow: 0 6px 16px rgba(0,0,0,0.35); backdrop-filter: blur(8px);",
+      extraCssText: isWhite
+        ? "box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14); backdrop-filter: blur(8px);"
+        : "box-shadow: 0 6px 16px rgba(0,0,0,0.35); backdrop-filter: blur(8px);",
       formatter: (p) => {
+        const titleColor = isWhite ? "#0f172a" : "#f1f5f9";
+        const subColor = isWhite ? "#475569" : "#94a3b8";
         return `
-          <div style="margin-bottom: 6px; font-weight: 700; color: #f1f5f9; font-size: 14px;">${p.name}</div>
-          <div style="color: #94a3b8; font-size: 13px;">Count : <span style="font-weight: 700; color: #f1f5f9;">${p.value}</span> (${p.percent}%)</div>
+          <div style="margin-bottom: 6px; font-weight: 700; color: ${titleColor}; font-size: 14px;">${p.name}</div>
+          <div style="color: ${subColor}; font-size: 13px;">Count : <span style="font-weight: 700; color: ${titleColor};">${p.value}</span> (${p.percent}%)</div>
         `;
       },
     },
@@ -51,7 +74,7 @@ const EChartPie = ({ data }) => {
       itemWidth: 12,
       itemHeight: 12,
       textStyle: {
-        color: "#cbd5e1",
+        color: labelColor,
         fontSize: 12,
       },
     },
@@ -69,7 +92,7 @@ const EChartPie = ({ data }) => {
           show: true,
           position: "outside",
           formatter: "{b}",
-          color: "#cbd5e1",
+          color: labelColor,
           fontSize: 12,
         },
         labelLine: {

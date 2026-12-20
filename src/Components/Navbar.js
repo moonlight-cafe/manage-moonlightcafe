@@ -16,10 +16,12 @@ function TopNavbar({ toggleMobileMenu }) {
         const [currentTime, setCurrentTime] = useState(new Date());
         const [darkMode, setDarkMode] = useState(false);
         const [themeMode, setThemeMode] = useState(() => Method.getThemeMode());
-        const [isShopOpen, setIsShopOpen] = useState(true);
+        const [cafeSettings, setCafeSettings] = useState(null);
+        const [togglingShop, setTogglingShop] = useState(false);
         const [showLogoutModal, setShowLogoutModal] = useState(false);
         const [isClosing, setIsClosing] = useState(false);
         const [hasUnreadNotif, setHasUnreadNotif] = useState(false);
+        const [permTick, setPermTick] = useState(0);
         const [popup, setPopup] = useState({ visible: false, message: "", type: "", key: 0 });
         const popupTimerRef = useRef(null);
 
@@ -54,13 +56,108 @@ function TopNavbar({ toggleMobileMenu }) {
         }, []);
 
         useEffect(() => {
+                let mounted = true;
+                const loadCafeSettings = async () => {
+                        try {
+                                const res = await API.GetSettings();
+                                if (mounted && res?.status === 200 && res?.data) {
+                                        setCafeSettings(res.data);
+                                }
+                        } catch (e) {
+                                // Keep last known settings if network hiccups
+                        }
+                };
+                loadCafeSettings();
+
+                const handleSettingsUpdated = (e) => {
+                        if (e?.detail) setCafeSettings(e.detail);
+                        else loadCafeSettings();
+                };
+                const handleFocus = () => loadCafeSettings();
+                const syncTimer = setInterval(loadCafeSettings, 60000);
+
+                window.addEventListener("cafeSettingsUpdated", handleSettingsUpdated);
+                window.addEventListener("focus", handleFocus);
+                return () => {
+                        mounted = false;
+                        clearInterval(syncTimer);
+                        window.removeEventListener("cafeSettingsUpdated", handleSettingsUpdated);
+                        window.removeEventListener("focus", handleFocus);
+                };
+        }, []);
+
+        const liveCafeStatus = cafeSettings
+                ? Method.evaluateCafeStatusLocal(cafeSettings, currentTime)
+                : { isOpen: false, scheduleOpen: false, label: "Syncing...", description: "Loading schedule..." };
+        const isShopOpen = Boolean(liveCafeStatus.isOpen);
+        const canViewSettings = React.useMemo(
+                () => Method.canAccess("/settings", "view"),
+                // eslint-disable-next-line react-hooks/exhaustive-deps
+                [permTick, adminState?.roleid]
+        );
+
+        const isOwnerUser = Method.isOwner(admindata.data);
+        const canToggleShop = Boolean(cafeSettings) && (Boolean(liveCafeStatus.scheduleOpen) || isOwnerUser) && !togglingShop;
+
+        const handleShopStatusToggle = async () => {
+                if (!canToggleShop) return;
+                const nextOpen = !isShopOpen;
+                setTogglingShop(true);
+                try {
+                        const res = await API.ToggleShopStatus(nextOpen);
+                        if (res?.status === 200 && res?.data) {
+                                setCafeSettings(res.data);
+                                window.dispatchEvent(new CustomEvent("cafeSettingsUpdated", { detail: res.data }));
+                                Method.showPopup(
+                                        setPopup,
+                                        popupTimerRef,
+                                        res?.message || (nextOpen ? "Cafe is now Open." : "Cafe is now Closed."),
+                                        "success"
+                                );
+                        } else {
+                                Method.showPopup(
+                                        setPopup,
+                                        popupTimerRef,
+                                        res?.message || "Unable to change shop status.",
+                                        "error"
+                                );
+                        }
+                } catch (err) {
+                        console.error("ToggleShopStatus error:", err);
+                        Method.showPopup(setPopup, popupTimerRef, "Server error while updating shop status.", "error");
+                } finally {
+                        setTogglingShop(false);
+                }
+        };
+
+        const shopTooltipText = (() => {
+                if (!cafeSettings) return "Loading schedule...";
+                if (liveCafeStatus.scheduleOpen) {
+                        return liveCafeStatus.isOpen
+                                ? `${liveCafeStatus.description} Click to close.`
+                                : `${liveCafeStatus.description} Click to reopen.`;
+                }
+                if (isOwnerUser) {
+                        return liveCafeStatus.isOpen
+                                ? `${liveCafeStatus.description} Click to close.`
+                                : `${liveCafeStatus.description} Owner can click to open.`;
+                }
+                return `${liveCafeStatus.description} Only Owner can change after working hours.`;
+        })();
+
+        useEffect(() => {
                 const handleUnreadUpdate = (e) => {
                         if (e.detail && e.detail.hasUnread !== undefined) {
                                 setHasUnreadNotif(e.detail.hasUnread);
                         }
                 };
+                const handlePermsUpdated = () => setPermTick((t) => t + 1);
                 window.addEventListener("unreadNotifUpdated", handleUnreadUpdate);
-                return () => window.removeEventListener("unreadNotifUpdated", handleUnreadUpdate);
+                window.addEventListener("permissionsUpdated", handlePermsUpdated);
+                return () => {
+                        window.removeEventListener("unreadNotifUpdated", handleUnreadUpdate);
+                        window.removeEventListener("permissionsUpdated", handlePermsUpdated);
+                };
         }, []);
 
         useEffect(() => {
@@ -278,16 +375,19 @@ function TopNavbar({ toggleMobileMenu }) {
                                                 {Method.formatDateTime(currentTime)}
                                         </div>
 
-                                        <div className="shop-status-box user-not-select">
+                                        <div className={`shop-status-box user-not-select ${!canToggleShop ? "shop-status-readonly" : ""}`}>
                                                 <span className={`status-dot ${isShopOpen ? "open" : "closed"}`}></span>
                                                 <span className="status-text">{isShopOpen ? "Open" : "Closed"}</span>
                                                 {Method.tooltip(
-                                                        isShopOpen ? "Open" : "Closed",
+                                                        shopTooltipText,
                                                         <input
                                                                 type="checkbox"
                                                                 checked={isShopOpen}
-                                                                className="chk-checkbox"
-                                                                onChange={() => setIsShopOpen(o => !o)}
+                                                                disabled={!canToggleShop}
+                                                                aria-readonly={!canToggleShop}
+                                                                aria-label={shopTooltipText}
+                                                                className={`chk-checkbox ${!canToggleShop ? "chk-checkbox-readonly" : ""}`}
+                                                                onChange={handleShopStatusToggle}
                                                         />,
                                                         "bottom"
                                                 )}
@@ -373,10 +473,12 @@ function TopNavbar({ toggleMobileMenu }) {
                                                                         My Profile
                                                                 </button>
 
-                                                                <button className="drop-item" onClick={() => { setIsProfileOpen(false); navigate("/settings"); }}>
-                                                                        <span className="material-symbols-outlined drop-item-icon">settings</span>
-                                                                        Settings
-                                                                </button>
+                                                                {canViewSettings && (
+                                                                        <button className="drop-item" onClick={() => { setIsProfileOpen(false); navigate("/settings"); }}>
+                                                                                <span className="material-symbols-outlined drop-item-icon">settings</span>
+                                                                                Settings
+                                                                        </button>
+                                                                )}
 
                                                                 <button className="drop-item dark-mode-item" onClick={toggleDark} type="button" title="Toggle Backdrop Style">
                                                                         <span className="dark-mode-label">
@@ -515,8 +617,9 @@ export default function Navbar() {
                                 return {
                                         ...parent,
                                         name: parentName,
+                                        tabChildren: children.filter(c => c.parentmenuid === parent._id && c.istab === 1),
                                         children: children
-                                                .filter(c => c.parentmenuid === parent._id)
+                                                .filter(c => c.parentmenuid === parent._id && c.istab !== 1)
                                                 .map(child => {
                                                         const childPerm = permMap[child._id?.toString()] || permMap[child.redirecturl];
                                                         const childName = childPerm?.menu_name || child.name || "Submenu";
@@ -669,13 +772,20 @@ export default function Navbar() {
                 return () => window.removeEventListener("permissionsUpdated", handlePermissionsUpdate);
         }, []);
         const canViewMenu = (path) => Method.canAccess(path, "view");
+        const canViewTab = (parentPath, tabMenu) => {
+                if (tabMenu?.tabkey) {
+                        return Method.canAccessTab(parentPath, tabMenu.tabkey, "view");
+                }
+                return tabMenu?.redirecturl ? canViewMenu(tabMenu.redirecturl) : false;
+        };
         const filterMenusByPermission = (menuList) => {
                 if (!permissions.length) {
                         return menuList.filter((m) => isPathMatch("/dashboard", m.redirecturl) || m.name?.toLowerCase() === "dashboard");
                 }
                 const menudata = menuList.map((m) => {
                         const children = (m.children || []).filter((c) => canViewMenu(c.redirecturl));
-                        const canSeeParent = canViewMenu(m.redirecturl) || children.length > 0;
+                        const hasVisibleTab = (m.tabChildren || []).some((t) => canViewTab(m.redirecturl, t));
+                        const canSeeParent = canViewMenu(m.redirecturl) || children.length > 0 || hasVisibleTab;
                         return canSeeParent ? { ...m, children } : null;
                 })
                         .filter(Boolean)

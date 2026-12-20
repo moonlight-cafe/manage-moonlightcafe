@@ -1570,6 +1570,344 @@
 	cursor: wait;
 }
 
+/* =========================================================
+   COMPLETE WHITE / LIGHT THEME OVERRIDES FOR PROFILE PAGE
+   ========================================================= */
+[data-theme="white"] .profile-page,
+body.white-theme .profile-page {
+        color: #1e293b;
+}
+
+/* Hero Banner Card */
+[data-theme="white"] .profile-hero-card,
+body.white-theme .profile-hero-card {
+        background:
+                radial-gradient(circle at 92% 15%, rgba(var(--theme-color-rgb), 0.16), transparent 48%),
+                radial-gradient(circle at 8% 85%, rgba(var(--theme-color-rgb), 0.08), transparent 42%),
+                rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.35);
+        box-shadow:
+                0 12px 32px rgba(15, 23, 42, 0.08),
+                0 0 22px rgba(var(--theme-color-rgb), 0.1);
+}
+
+[data-theme="white"] .profile-avatar,
+body.white-theme .profile-avatar {
+        background: linear-gradient(135deg, rgba(var(--theme-color-rgb), 0.18), rgba(255, 255, 255, 0.96));
+        border-color: var(--theme-color);
+        color: var(--theme-color);
+        box-shadow:
+                0 6px 20px rgba(var(--theme-color-rgb), 0.22),
+                inset 0 0 10px rgba(var(--theme-color-rgb), 0.1);
+}
+
+[data-theme="white"] .profile-avatar-status,
+body.white-theme .profile-avatar-status {
+        border-color: #ffffff;
+}
+
+[data-theme="white"] .profile-hero-name,
+body.white-theme .profile-hero-name {
+        color: #0f172a;
+}
+
+[data-theme="white"] .profile-role-badge,
+body.white-theme .profile-role-badge {
+        background: rgba(var(--theme-color-rgb), 0.12);
+        border-color: rgba(var(--theme-color-rgb), 0.4);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .profile-meta-chip,
+body.white-theme .profile-meta-chip {
+        background: rgba(15, 23, 42, 0.045);
+        border-color: rgba(15, 23, 42, 0.1);
+        color: #334155;
+}
+
+[data-theme="white"] .profile-meta-chip.verified,
+body.white-theme .profile-meta-chip.verified {
+        background: rgba(var(--theme-color-rgb), 0.12);
+        border-color: rgba(var(--theme-color-rgb), 0.35);
+        color: #0f766e;
+}
+
+[data-theme="white"] .profile-meta-chip.warning,
+body.white-theme .profile-meta-chip.warning {
+        background: rgba(245, 158, 11, 0.12);
+        border-color: rgba(217, 119, 6, 0.35);
+        color: #b45309;
+}
+
+[data-theme="white"] .profile-meta-chip.warning .material-symbols-outlined,
+body.white-theme .profile-meta-chip.warning .material-symbols-outlined {
+        color: #d97706;
+}
+
+/* Profile Cards (Personal Details & Security & Access) */
+[data-theme="white"] .profile-card,
+body.white-theme .profile-card {
+        background:
+                radial-gradient(circle at top right, rgba(var(--theme-color-rgb), 0.1), transparent 52%),
+                rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.28);
+        box-shadow:
+                0 10px 30px rgba(15, 23, 42, 0.07),
+                0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="white"] .profile-card-header,
+body.white-theme .profile-card-header {
+        border-bottom-color: rgba(var(--theme-color-rgb), 0.2);
+}
+
+[data-theme="white"] .card-icon-badge,
+body.white-theme .card-icon-badge {
+        background: rgba(var(--theme-color-rgb), 0.12);
+        border-color: rgba(var(--theme-color-rgb), 0.32);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .card-title-group h2,
+body.white-theme .card-title-group h2 {
+        color: #0f172a;
+}
+
+[data-theme="white"] .card-title-group p,
+body.white-theme .card-title-group p {
+        color: #64748b;
+}
+
+/* Personal Detail Tiles */
+[data-theme="white"] .detail-tile,
+body.white-theme .detail-tile {
+        background: rgba(248, 250, 252, 0.92);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+[data-theme="white"] .detail-tile:hover,
+body.white-theme .detail-tile:hover {
+        background: rgba(var(--theme-color-rgb), 0.06);
+        border-color: rgba(var(--theme-color-rgb), 0.38);
+        box-shadow: 0 6px 16px rgba(var(--theme-color-rgb), 0.12);
+}
+
+[data-theme="white"] .tile-icon-box,
+body.white-theme .tile-icon-box {
+        background: rgba(var(--theme-color-rgb), 0.12);
+        border-color: rgba(var(--theme-color-rgb), 0.28);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .tile-label,
+body.white-theme .tile-label {
+        color: #64748b;
+}
+
+[data-theme="white"] .tile-value,
+body.white-theme .tile-value {
+        color: #0f172a;
+}
+
+[data-theme="white"] .tile-copy-btn,
+body.white-theme .tile-copy-btn {
+        color: #64748b;
+}
+
+[data-theme="white"] .tile-copy-btn:hover,
+body.white-theme .tile-copy-btn:hover {
+        color: var(--theme-color);
+        background: rgba(var(--theme-color-rgb), 0.12);
+}
+
+/* Security & Access Cards */
+[data-theme="white"] .security-card-item,
+body.white-theme .security-card-item {
+        background: rgba(248, 250, 252, 0.92);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+[data-theme="white"] .security-card-item.interactive:hover,
+body.white-theme .security-card-item.interactive:hover {
+        background: rgba(var(--theme-color-rgb), 0.06);
+        border-color: rgba(var(--theme-color-rgb), 0.4);
+        box-shadow: 0 6px 18px rgba(var(--theme-color-rgb), 0.12);
+}
+
+[data-theme="white"] .sec-icon-wrap,
+body.white-theme .sec-icon-wrap {
+        background: rgba(var(--theme-color-rgb), 0.12);
+        border-color: rgba(var(--theme-color-rgb), 0.3);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .sec-title,
+body.white-theme .sec-title {
+        color: #0f172a;
+}
+
+[data-theme="white"] .sec-desc,
+body.white-theme .sec-desc {
+        color: #64748b;
+}
+
+[data-theme="white"] .sec-status-pill.active,
+body.white-theme .sec-status-pill.active {
+        background: rgba(var(--theme-color-rgb), 0.14);
+        border-color: rgba(var(--theme-color-rgb), 0.4);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .sec-status-pill.inactive,
+body.white-theme .sec-status-pill.inactive {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(217, 119, 6, 0.4);
+        color: #b45309;
+}
+
+[data-theme="white"] .sec-action-btn,
+body.white-theme .sec-action-btn {
+        background: rgba(var(--theme-color-rgb), 0.1);
+        border-color: rgba(var(--theme-color-rgb), 0.38);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .security-card-item:hover .sec-action-btn,
+body.white-theme .security-card-item:hover .sec-action-btn {
+        background: var(--theme-color);
+        color: #ffffff;
+}
+
+/* Account Summary Stat Boxes */
+[data-theme="white"] .summary-stat-box,
+body.white-theme .summary-stat-box {
+        background: rgba(248, 250, 252, 0.92);
+        border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="white"] .summary-stat-label,
+body.white-theme .summary-stat-label {
+        color: #64748b;
+}
+
+/* Profile Modals (Edit Profile, Change Password OTP, 2FA) */
+[data-theme="white"] .modal-content-select.alert-modal.profile-modal,
+[data-theme="white"] .modal-content-select.profile-modal,
+body.white-theme .modal-content-select.alert-modal.profile-modal,
+body.white-theme .modal-content-select.profile-modal {
+        background: rgba(255, 255, 255, 0.98) !important;
+        border: 1.5px solid rgba(var(--theme-color-rgb), 0.35) !important;
+        box-shadow:
+                0 24px 60px rgba(15, 23, 42, 0.18),
+                0 0 28px rgba(var(--theme-color-rgb), 0.14) !important;
+        color: #0f172a;
+}
+
+[data-theme="white"] .profile-modal-desc,
+body.white-theme .profile-modal-desc {
+        color: #475569;
+}
+
+[data-theme="white"] .profile-modal .form-group-label,
+body.white-theme .profile-modal .form-group-label {
+        color: #1e293b;
+}
+
+[data-theme="white"] .profile-modal .common-input-text,
+body.white-theme .profile-modal .common-input-text {
+        background: #f8fafc;
+        border-color: rgba(var(--theme-color-rgb), 0.35);
+        color: #0f172a;
+}
+
+[data-theme="white"] .profile-modal .common-input-text:focus,
+body.white-theme .profile-modal .common-input-text:focus {
+        background: #ffffff;
+        border-color: var(--theme-color);
+        box-shadow: 0 0 0 3px rgba(var(--theme-color-rgb), 0.18);
+}
+
+[data-theme="white"] .profile-modal .common-input-text:disabled,
+body.white-theme .profile-modal .common-input-text:disabled {
+        background: #f1f5f9;
+        border-color: #e2e8f0;
+        color: #64748b;
+}
+
+[data-theme="white"] .modal-otp-label,
+[data-theme="white"] .modal-otp-resend-row,
+[data-theme="white"] .modal-otp-timer,
+[data-theme="white"] .pwd-hint-row,
+body.white-theme .modal-otp-label,
+body.white-theme .modal-otp-resend-row,
+body.white-theme .modal-otp-timer,
+body.white-theme .pwd-hint-row {
+        color: #475569;
+}
+
+[data-theme="white"] .modal-otp-box,
+body.white-theme .modal-otp-box {
+        background: #f8fafc;
+        border-color: rgba(var(--theme-color-rgb), 0.35);
+        color: #0f172a;
+}
+
+[data-theme="white"] .modal-otp-box:hover,
+body.white-theme .modal-otp-box:hover {
+        background: #ffffff;
+        border-color: rgba(var(--theme-color-rgb), 0.65);
+}
+
+[data-theme="white"] .modal-otp-box:focus,
+body.white-theme .modal-otp-box:focus {
+        background: #ffffff;
+        border-color: var(--theme-color);
+        box-shadow: 0 0 0 3px rgba(var(--theme-color-rgb), 0.2);
+}
+
+[data-theme="white"] .modal-otp-box.filled,
+body.white-theme .modal-otp-box.filled {
+        background: rgba(var(--theme-color-rgb), 0.12);
+        border-color: var(--theme-color);
+        color: #0f172a;
+}
+
+[data-theme="white"] .modal-otp-resend-btn:hover:not(:disabled),
+body.white-theme .modal-otp-resend-btn:hover:not(:disabled) {
+        color: var(--theme-color);
+        background: rgba(var(--theme-color-rgb), 0.12);
+}
+
+[data-theme="white"] .pwd-visibility-icon,
+body.white-theme .pwd-visibility-icon {
+        color: #64748b !important;
+}
+
+[data-theme="white"] .pwd-visibility-icon:hover,
+body.white-theme .pwd-visibility-icon:hover {
+        color: var(--theme-color) !important;
+        background: rgba(15, 23, 42, 0.06) !important;
+}
+
+[data-theme="white"] .profile-hero-actions .main-btn,
+body.white-theme .profile-hero-actions .main-btn {
+        background: rgba(var(--theme-color-rgb), 0.1);
+        border-color: var(--theme-color);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .profile-hero-actions .main-btn:hover,
+body.white-theme .profile-hero-actions .main-btn:hover {
+        background: var(--theme-color);
+        color: #ffffff;
+}
+
 /* White theme overrides */
 [data-theme="white"] .profile-theme-card,
 body.white-theme .profile-theme-card {

@@ -295,14 +295,10 @@ export default function Profile() {
         }, []);
 
         useEffect(() => {
-                const initialMode = localStorage.getItem("themeMode") || Method.getCookie("themeMode") || "dark";
+                const initialMode = Method.applyThemeMode(
+                        localStorage.getItem("themeMode") || Method.getCookie("themeMode") || "dark"
+                );
                 setThemeMode(initialMode);
-                document.documentElement.setAttribute("data-theme", initialMode);
-                if (initialMode === "light") {
-                        document.body.classList.add("light-theme");
-                } else {
-                        document.body.classList.remove("light-theme");
-                }
 
                 const handleThemeModeUpdate = (e) => {
                         if (e?.detail?.themeMode) {

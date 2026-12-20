@@ -292,16 +292,32 @@ function MenuManager() {
                         showPopup("You don't have permission to update menu");
                         return;
                 }
-                setFormData(menu);
+                setFormData({
+                        ...menu,
+                        allow_insert: menu.allow_insert === 0 ? 0 : 1,
+                        allow_update: menu.allow_update === 0 ? 0 : 1,
+                        allow_delete: menu.allow_delete === 0 ? 0 : 1,
+                });
                 setEditingId(menu._id);
                 setIsSidebarOpen(true);
         };
 
         const handleChange = (e) => {
                 const { name, value, type, checked } = e.target;
-                setFormData({
-                        ...formData,
-                        [name]: type === "checkbox" ? (checked ? 1 : 0) : value,
+                setFormData((prev) => {
+                        const next = {
+                                ...prev,
+                                [name]: type === "checkbox" ? (checked ? 1 : 0) : value,
+                        };
+                        if (name === "submenu" && !checked) {
+                                next.istab = 0;
+                                next.tabkey = "";
+                                next.parentmenuid = null;
+                        }
+                        if (name === "istab" && !checked) {
+                                next.tabkey = "";
+                        }
+                        return next;
                 });
                 setDropdownOpen(false);
         };
@@ -391,7 +407,11 @@ function MenuManager() {
                                                         {canAdd && (
                                                                 <button
                                                                         className="main-btn desktop-add-btn"
-                                                                        onClick={() => setIsSidebarOpen(true)}
+                                                                        onClick={() => {
+                                                                                setEditingId(null);
+                                                                                setFormData({ allow_insert: 1, allow_update: 1, allow_delete: 1 });
+                                                                                setIsSidebarOpen(true);
+                                                                        }}
                                                                         disabled={loading}
                                                                 >
                                                                         Add Menu
@@ -405,7 +425,11 @@ function MenuManager() {
                                                 <div className="mobile-fab-container">
                                                         <button
                                                                 className="mobile-fab-btn"
-                                                                onClick={() => setIsSidebarOpen(true)}
+                                                                onClick={() => {
+                                                                        setEditingId(null);
+                                                                        setFormData({ allow_insert: 1, allow_update: 1, allow_delete: 1 });
+                                                                        setIsSidebarOpen(true);
+                                                                }}
                                                                 disabled={loading}
                                                                 title="Add Menu"
                                                         >
@@ -590,39 +614,71 @@ function MenuManager() {
                                                 </div>
 
                                                 {formData.submenu === 1 && (
-                                                        <div className="form-group">
-                                                                <label className="form-group-label">
-                                                                        Parent Menu <span className="required">*</span>
-                                                                </label>
-                                                                <div className="custom-dropdown">
-                                                                        <div
-                                                                                className="custom-dropdown-selected"
-                                                                                onClick={() => setDropdownOpen(!dropdownOpen)}
-                                                                        >
-                                                                                {formData.parentmenuid
-                                                                                        ? menus.find((m) => m._id === formData.parentmenuid)?.name
-                                                                                        : "-- Select Parent Menu --"}
-                                                                                <span className="material-symbols-outlined fs-20 arrow" style={{
-                                                                                        transform: dropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
-                                                                                        transition: "transform 0.3s ease",
-                                                                                }}>keyboard_arrow_right</span>
-                                                                        </div>
-
-                                                                        {dropdownOpen && (
-                                                                                Method.renderDropdownOptions({
-                                                                                        options: parentMenus.map((m) => ({ value: m._id, label: m.name })),
-                                                                                        activeValue: formData.parentmenuid || "",
-                                                                                        onSelect: (parentmenuid) => {
-                                                                                                setFormData({
-                                                                                                        ...formData,
-                                                                                                        parentmenuid,
-                                                                                                });
-                                                                                                setDropdownOpen(false);
-                                                                                        },
-                                                                                })
-                                                                        )}
+                                                        <>
+                                                                {/* Is Tab Checkbox (no individual URL) */}
+                                                                <div className="form-group checkbox-group custom-checkbox-wrapper">
+                                                                        <label className="form-group-label pointer gap-10 max-width">
+                                                                                <input
+                                                                                        type="checkbox"
+                                                                                        name="istab"
+                                                                                        className="common-input-text"
+                                                                                        checked={formData.istab === 1}
+                                                                                        onChange={handleChange}
+                                                                                />Is Tab (Managed Inside Parent Page)</label>
                                                                 </div>
-                                                        </div>
+
+                                                                <div className="form-group">
+                                                                        <label className="form-group-label">
+                                                                                Parent Menu <span className="required">*</span>
+                                                                        </label>
+                                                                        <div className="custom-dropdown">
+                                                                                <div
+                                                                                        className="custom-dropdown-selected"
+                                                                                        onClick={() => setDropdownOpen(!dropdownOpen)}
+                                                                                >
+                                                                                        {formData.parentmenuid
+                                                                                                ? (parentMenus.find((m) => m._id === formData.parentmenuid)?.name ||
+                                                                                                        menus.find((m) => m._id === formData.parentmenuid)?.name)
+                                                                                                : "-- Select Parent Menu --"}
+                                                                                        <span className="material-symbols-outlined fs-20 arrow" style={{
+                                                                                                transform: dropdownOpen ? "rotate(-90deg)" : "rotate(90deg)",
+                                                                                                transition: "transform 0.3s ease",
+                                                                                        }}>keyboard_arrow_right</span>
+                                                                                </div>
+
+                                                                                {dropdownOpen && (
+                                                                                        Method.renderDropdownOptions({
+                                                                                                options: parentMenus.map((m) => ({ value: m._id, label: m.name })),
+                                                                                                activeValue: formData.parentmenuid || "",
+                                                                                                onSelect: (parentmenuid) => {
+                                                                                                        setFormData({
+                                                                                                                ...formData,
+                                                                                                                parentmenuid,
+                                                                                                        });
+                                                                                                        setDropdownOpen(false);
+                                                                                                },
+                                                                                        })
+                                                                                )}
+                                                                        </div>
+                                                                </div>
+
+                                                                {formData.istab === 1 && (
+                                                                        <div className="form-group">
+                                                                                <label className="form-group-label">
+                                                                                        Tab Key <span className="required">*</span>
+                                                                                </label>
+                                                                                <input
+                                                                                        type="text"
+                                                                                        name="tabkey"
+                                                                                        placeholder="e.g. operations, tax, payments"
+                                                                                        className="common-input-text"
+                                                                                        value={formData.tabkey || ""}
+                                                                                        onChange={handleChange}
+                                                                                        required
+                                                                                />
+                                                                        </div>
+                                                                )}
+                                                        </>
                                                 )}
 
                                                 {/* Display Order */}
@@ -663,16 +719,53 @@ function MenuManager() {
                                                 {/* Redirect URL */}
                                                 <div className="form-group">
                                                         <label className="form-group-label">
-                                                                Redirect URL <span className="required">*</span>
+                                                                Redirect URL {formData.istab === 1 ? "(Optional for Tab)" : <span className="required">*</span>}
                                                         </label>
                                                         <input
                                                                 type="text"
                                                                 name="redirecturl"
+                                                                placeholder={formData.istab === 1 ? "e.g. /settings?tab=operations" : "e.g. /category"}
                                                                 className="common-input-text"
                                                                 value={formData.redirecturl || ""}
                                                                 onChange={handleChange}
-                                                                required
+                                                                required={formData.istab !== 1}
                                                         />
+                                                </div>
+
+                                                {/* Applicable Rights Checkboxes (View is always enabled) */}
+                                                <div className="form-group">
+                                                        <label className="form-group-label">
+                                                                Available Rights <span style={{ opacity: 0.65, fontSize: "11px" }}>(View always enabled)</span>
+                                                        </label>
+                                                        <div className="menu-rights-flags">
+                                                                <label className="menu-right-flag-item pointer">
+                                                                        <input
+                                                                                type="checkbox"
+                                                                                name="allow_insert"
+                                                                                checked={formData.allow_insert !== 0}
+                                                                                onChange={handleChange}
+                                                                        />
+                                                                        <span>Add</span>
+                                                                </label>
+                                                                <label className="menu-right-flag-item pointer">
+                                                                        <input
+                                                                                type="checkbox"
+                                                                                name="allow_update"
+                                                                                checked={formData.allow_update !== 0}
+                                                                                onChange={handleChange}
+                                                                        />
+                                                                        <span>Update</span>
+                                                                </label>
+                                                                <label className="menu-right-flag-item pointer">
+                                                                        <input
+                                                                                type="checkbox"
+                                                                                name="allow_delete"
+                                                                                checked={formData.allow_delete !== 0}
+                                                                                onChange={handleChange}
+                                                                        />
+                                                                        <span>Delete</span>
+                                                                </label>
+                                                        </div>
                                                 </div>
 
                                                 <div className="form-footer">
