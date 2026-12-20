@@ -241,7 +241,278 @@ const Config = new _Config();
 const cafeurl = Config.moonlightcafelogo;
 const HOUR_OPTIONS = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
-const PERIOD_OPTIONS = ["AM", "PM"];
+
+const parse24hTime = (value, fallback = "10:00") => {
+        const raw = typeof value === "string" && /^\d{2}:\d{2}$/.test(value) ? value : fallback;
+        const [hStr, mStr] = raw.split(":");
+        const h24 = parseInt(hStr, 10);
+        const minute = mStr.padStart(2, "0");
+        const period = h24 >= 12 ? "PM" : "AM";
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return {
+                hour: String(h12).padStart(2, "0"),
+                minute,
+                period
+        };
+};
+
+const to24hTime = ({ hour, minute, period }) => {
+        let h = parseInt(hour, 10) % 12;
+        if (period === "PM") h += 12;
+        return `${String(h).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+};
+
+export const formatTime12h = (value) => {
+        if (!value || !/^\d{2}:\d{2}$/.test(value)) return "--:--";
+        const { hour, minute, period } = parse24hTime(value);
+        return `${hour}:${minute} ${period}`;
+};
+
+const CompactTimePanel = ({
+        valueObj,
+        onChange,
+        title = "",
+        onCancel,
+        onConfirm,
+        embedded = false
+}) => {
+        const hourListRef = useRef(null);
+        const minListRef = useRef(null);
+
+        useEffect(() => {
+                const centerActive = (container) => {
+                        if (!container) return;
+                        const active = container.querySelector(".ctp-cell.active");
+                        if (active) {
+                                container.scrollTop = active.offsetTop - container.clientHeight / 2 + active.clientHeight / 2;
+                        }
+                };
+                centerActive(hourListRef.current);
+                centerActive(minListRef.current);
+        }, []);
+
+        const togglePeriod = () => {
+                onChange({
+                        ...valueObj,
+                        period: valueObj.period === "AM" ? "PM" : "AM"
+                });
+        };
+
+        return (
+                <div className={embedded ? "ctp-pane" : "ctp-card"}>
+                        {title && <div className="ctp-pane-title">{title}</div>}
+
+                        <div className="ctp-top-bar">
+                                <span className="ctp-time-readout">{`${valueObj.hour}:${valueObj.minute}`}</span>
+                                <button
+                                        type="button"
+                                        className="ctp-period-toggle"
+                                        onClick={togglePeriod}
+                                        title="Click to toggle AM / PM"
+                                >
+                                        {valueObj.period}
+                                </button>
+                        </div>
+
+                        <div className="ctp-table">
+                                <div className="ctp-table-head">
+                                        <span>Hours</span>
+                                        <span>Minutes</span>
+                                </div>
+
+                                <div className="ctp-table-body">
+                                        <div className="ctp-col-scroll" ref={hourListRef}>
+                                                {HOUR_OPTIONS.map((h) => {
+                                                        const displayHour = String(parseInt(h, 10));
+                                                        return (
+                                                                <button
+                                                                        key={`h-${h}`}
+                                                                        type="button"
+                                                                        className={`ctp-cell ${valueObj.hour === h ? "active" : ""}`}
+                                                                        onClick={() => onChange({ ...valueObj, hour: h })}
+                                                                >
+                                                                        {displayHour}
+                                                                </button>
+                                                        );
+                                                })}
+                                        </div>
+
+                                        <div className="ctp-col-scroll" ref={minListRef}>
+                                                {MINUTE_OPTIONS.map((m) => (
+                                                        <button
+                                                                key={`m-${m}`}
+                                                                type="button"
+                                                                className={`ctp-cell ${valueObj.minute === m ? "active" : ""}`}
+                                                                onClick={() => onChange({ ...valueObj, minute: m })}
+                                                        >
+                                                                {m}
+                                                        </button>
+                                                ))}
+                                        </div>
+                                </div>
+                        </div>
+
+                        {!embedded && (
+                                <div className="ctp-footer">
+                                        {onCancel ? (
+                                                <button type="button" className="main-cancle-btn" onClick={onCancel}>
+                                                        Cancel
+                                                </button>
+                                        ) : <span />}
+                                        <button type="button" className="main-btn" onClick={onConfirm}>
+                                                OK
+                                        </button>
+                                </div>
+                        )}
+                </div>
+        );
+};
+
+export const CustomTimeRangePicker = ({
+        startTime = "10:00",
+        endTime = "23:00",
+        onChange,
+        startLabel = "Opening Time",
+        endLabel = "Closing Time",
+        placeholder = "Select Time",
+        showIcons = true
+}) => {
+        const [open, setOpen] = useState(false);
+        const [openAbove, setOpenAbove] = useState(false);
+        const [draftStart, setDraftStart] = useState(() => parse24hTime(startTime, "10:00"));
+        const [draftEnd, setDraftEnd] = useState(() => parse24hTime(endTime, "23:00"));
+        const wrapperRef = useRef(null);
+
+        useEffect(() => {
+                if (open) {
+                        setDraftStart(parse24hTime(startTime, "10:00"));
+                        setDraftEnd(parse24hTime(endTime, "23:00"));
+                        if (wrapperRef.current) {
+                                const rect = wrapperRef.current.getBoundingClientRect();
+                                const spaceBelow = window.innerHeight - rect.bottom;
+                                const spaceAbove = rect.top;
+                                setOpenAbove(spaceBelow < 430 && spaceAbove > spaceBelow);
+                        }
+                }
+        }, [open, startTime, endTime]);
+
+        useEffect(() => {
+                if (!open) return;
+                const handleOutside = (e) => {
+                        if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+                                setOpen(false);
+                        }
+                };
+                const handleEsc = (e) => {
+                        if (e.key === "Escape") setOpen(false);
+                };
+                document.addEventListener("mousedown", handleOutside);
+                document.addEventListener("keydown", handleEsc);
+                return () => {
+                        document.removeEventListener("mousedown", handleOutside);
+                        document.removeEventListener("keydown", handleEsc);
+                };
+        }, [open]);
+
+        const handleConfirm = () => {
+                if (typeof onChange === "function") {
+                        onChange({
+                                startTime: to24hTime(draftStart),
+                                endTime: to24hTime(draftEnd)
+                        });
+                }
+                setOpen(false);
+        };
+
+        return (
+                <div className="trp-wrapper" ref={wrapperRef}>
+                        <div className="trp-fields-row">
+                                <div className="trp-field-group">
+                                        <span className="trp-field-label">{startLabel}</span>
+                                        <div className="trp-readonly-box">
+                                                {showIcons && (
+                                                        <span className="material-symbols-outlined trp-field-icon">wb_sunny</span>
+                                                )}
+                                                <input
+                                                        type="text"
+                                                        className="trp-readonly-input"
+                                                        value={startTime ? formatTime12h(startTime) : placeholder}
+                                                        disabled
+                                                        readOnly
+                                                        aria-label={startLabel}
+                                                />
+                                        </div>
+                                </div>
+
+                                <div className="trp-field-group">
+                                        <span className="trp-field-label">{endLabel}</span>
+                                        <div className="trp-readonly-box">
+                                                {showIcons && (
+                                                        <span className="material-symbols-outlined trp-field-icon">bedtime</span>
+                                                )}
+                                                <input
+                                                        type="text"
+                                                        className="trp-readonly-input"
+                                                        value={endTime ? formatTime12h(endTime) : placeholder}
+                                                        disabled
+                                                        readOnly
+                                                        aria-label={endLabel}
+                                                />
+                                        </div>
+                                </div>
+
+                                <button
+                                        type="button"
+                                        className="main-btn trp-change-btn"
+                                        onClick={() => setOpen((prev) => !prev)}
+                                        aria-expanded={open}
+                                >
+                                        <span className="material-symbols-outlined">schedule</span>
+                                        <span>{open ? "Close" : "Change"}</span>
+                                </button>
+                        </div>
+
+                        {open && (
+                                <div className={`ctp-popover ctp-popover-dual ${openAbove ? "ctp-popover-top" : ""}`}>
+                                        <div className="ctp-card ctp-dual-card">
+                                                <div className="ctp-dual-grid">
+                                                        <CompactTimePanel
+                                                                title={startLabel}
+                                                                valueObj={draftStart}
+                                                                onChange={setDraftStart}
+                                                                embedded={true}
+                                                        />
+                                                        <div className="ctp-dual-divider" />
+                                                        <CompactTimePanel
+                                                                title={endLabel}
+                                                                valueObj={draftEnd}
+                                                                onChange={setDraftEnd}
+                                                                embedded={true}
+                                                        />
+                                                </div>
+
+                                                <div className="ctp-footer ctp-dual-footer">
+                                                        <button
+                                                                type="button"
+                                                                className="main-cancle-btn"
+                                                                onClick={() => setOpen(false)}
+                                                        >
+                                                                Cancel
+                                                        </button>
+                                                        <button
+                                                                type="button"
+                                                                className="main-btn"
+                                                                onClick={handleConfirm}
+                                                        >
+                                                                OK
+                                                        </button>
+                                                </div>
+                                        </div>
+                                </div>
+                        )}
+                </div>
+        );
+};
 /* ==========================================================
    MACOS-STYLE SWIPEABLE TOAST NOTIFICATION COMPONENT
 ========================================================== */
@@ -317,6 +588,7 @@ function ToastNotification({ popup, onClose }) {
 
 	// Catch and slide right to remove handler
 	const handlePointerDown = (e) => {
+		if (e.target.closest?.(".popup-close-btn")) return;
 		if (e.button !== 0 && e.pointerType === "mouse") return;
 		// Prevent text selection or browser default dragging
 		e.preventDefault();
@@ -399,9 +671,26 @@ function ToastNotification({ popup, onClose }) {
 		? "transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease"
 		: "transform 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.25), opacity 0.2s ease, box-shadow 0.25s ease";
 
+	const popupType = popup?.type || "info";
+	const getMeta = () => {
+		switch (popupType) {
+			case "success":
+				return { icon: "check_circle", title: "Success" };
+			case "error":
+				return { icon: "error", title: "Error" };
+			case "warning":
+				return { icon: "warning", title: "Warning" };
+			case "info":
+				return { icon: "info", title: "Info" };
+			default:
+				return { icon: "notifications", title: "Notice" };
+		}
+	};
+	const { icon, title } = getMeta();
+
 	return (
 		<div
-			className={`user-not-select popup mac-toast ${popup.type || "info"} ${
+			className={`user-not-select popup mac-toast ${popupType} ${
 				isPaused ? "popup-paused" : ""
 			} ${isDragging ? "popup-dragging" : ""} ${isDismissing ? "popup-dismissing" : ""}`}
 			style={{
@@ -413,12 +702,26 @@ function ToastNotification({ popup, onClose }) {
 			onMouseEnter={handleMouseEnter}
 			onMouseLeave={handleMouseLeave}
 			onPointerDown={handlePointerDown}
-			role="alert"
+			role="status"
 			aria-live="polite"
 		>
+			<div className="popup-icon-badge">
+				<span className="material-symbols-outlined popup-icon">
+					{icon}
+				</span>
+			</div>
 			<div className="popup-message-wrap">
+				<span className="popup-title">{title}</span>
 				<p className="popup-message">{popup.message}</p>
 			</div>
+			<button
+				type="button"
+				className="popup-close-btn"
+				onClick={dismissToast}
+				aria-label="Close notification"
+			>
+				<span className="material-symbols-outlined">close</span>
+			</button>
 			<div
 				className="popup-progress"
 				style={{
@@ -522,7 +825,6 @@ class Methods {
                         "/dashboard",
                         "/home",
                         "/profile",
-                        "/settings",
                         "/notifications",
                         "/verify/otp",
                         "/verify/2fa",
@@ -668,12 +970,43 @@ class Methods {
                 return perms.find((p) => path.startsWith(p.menu_alias + "/")) || null;
         }
 
+        canAccessTab(parentPath, tabKey, action = "view") {
+                if (!parentPath || !tabKey) return false;
+                const perms = this.getPermissions();
+                if (!perms.length) return false;
+
+                const normalizedParent = parentPath.startsWith("/") ? parentPath : `/${parentPath}`;
+                const targetAlias = `${normalizedParent}?tab=${tabKey}`.toLowerCase();
+                const targetKey = String(tabKey).toLowerCase();
+
+                const tabPerm = perms.find((p) => {
+                        const alias = String(p.menu_alias || "").toLowerCase();
+                        const key = String(p.tabkey || "").toLowerCase();
+                        if (key && key === targetKey) {
+                                if (!alias || alias.startsWith(normalizedParent.toLowerCase())) return true;
+                        }
+                        return alias === targetAlias;
+                });
+
+                if (!tabPerm) return false;
+
+                const map = {
+                        view: "view",
+                        add: "insert",
+                        insert: "insert",
+                        update: "update",
+                        delete: "delete",
+                };
+                const permKey = map[action] || "view";
+                return tabPerm[permKey] === 1;
+        }
+
         canAccess(pathname, action = "view") {
                 if (this.isPermissionBypassPath(pathname)) {
                         return true;
                 }
-                const perm = this.getPermissionForPath(pathname);
-                if (!perm) { return false };
+                const path = pathname?.startsWith("/") ? pathname : `/${pathname || ""}`;
+                const perms = this.getPermissions();
                 const map = {
                         view: "view",
                         add: "insert",
@@ -682,7 +1015,27 @@ class Methods {
                         delete: "delete",
                 };
                 const key = map[action] || "view";
-                return perm[key] === 1;
+
+                const perm = this.getPermissionForPath(path);
+                if (perm && perm[key] === 1) {
+                        return true;
+                }
+
+                // For parent pages that host tab submenus (e.g. /settings), allow access if ANY tab child has the right
+                if (key === "view" && perms.length) {
+                        const prefix = `${path.toLowerCase()}?tab=`;
+                        const hasAnyTabRight = perms.some((p) => {
+                                const alias = String(p.menu_alias || "").toLowerCase();
+                                if (alias.startsWith(prefix) && p.view === 1) return true;
+                                if (p.istab === 1 && perm?.menu_id && p.parentmenuid && p.parentmenuid.toString() === perm.menu_id.toString() && p.view === 1) {
+                                        return true;
+                                }
+                                return false;
+                        });
+                        if (hasAnyTabRight) return true;
+                }
+
+                return false;
         }
 
         // Login & Table Check
@@ -1277,85 +1630,25 @@ class Methods {
                                         </div>
 
                                         {isOpen && (
-                                                <div className="calendar-popover time-picker-popover">
-                                                        <div className="time-picker-panel">
-                                                                <div className="time-picker-preview time-picker-preview-compact">
-                                                                        <div>
-                                                                                <div className="time-picker-preview-label">{label}</div>
-                                                                                <div className="time-picker-preview-value">
-                                                                                        {this.formatTimeLabel(formData?.[fieldName], placeholder)}
-                                                                                </div>
-                                                                        </div>
-                                                                        <span className="material-symbols-outlined main-color fs-20">schedule</span>
-                                                                </div>
-
-                                                                <div className="time-picker-grid">
-                                                                        <div className="time-picker-column">
-                                                                                <div className="time-picker-column-title">Hour</div>
-                                                                                <div className="time-picker-options">
-                                                                                        {HOUR_OPTIONS.map((hour) => (
-                                                                                                <button
-                                                                                                        key={`${fieldName}-hour-${hour}`}
-                                                                                                        type="button"
-                                                                                                        className={`time-picker-option ${selectedParts.hour === hour ? "active" : ""}`}
-                                                                                                        onClick={() => updateTimePart(fieldName, "hour", hour)}
-                                                                                                >
-                                                                                                        {hour}
-                                                                                                </button>
-                                                                                        ))}
-                                                                                </div>
-                                                                        </div>
-
-                                                                        <div className="time-picker-column">
-                                                                                <div className="time-picker-column-title">Minute</div>
-                                                                                <div className="time-picker-options">
-                                                                                        {MINUTE_OPTIONS.map((minute) => (
-                                                                                                <button
-                                                                                                        key={`${fieldName}-minute-${minute}`}
-                                                                                                        type="button"
-                                                                                                        className={`time-picker-option ${selectedParts.minute === minute ? "active" : ""}`}
-                                                                                                        onClick={() => updateTimePart(fieldName, "minute", minute)}
-                                                                                                >
-                                                                                                        {minute}
-                                                                                                </button>
-                                                                                        ))}
-                                                                                </div>
-                                                                        </div>
-
-                                                                        <div className="time-picker-column time-picker-period-column">
-                                                                                <div className="time-picker-column-title">Period</div>
-                                                                                <div className="time-picker-options time-picker-period-options">
-                                                                                        {PERIOD_OPTIONS.map((period) => (
-                                                                                                <button
-                                                                                                        key={`${fieldName}-period-${period}`}
-                                                                                                        type="button"
-                                                                                                        className={`time-picker-option ${selectedParts.period === period ? "active" : ""}`}
-                                                                                                        onClick={() => updateTimePart(fieldName, "period", period)}
-                                                                                                >
-                                                                                                        {period}
-                                                                                                </button>
-                                                                                        ))}
-                                                                                </div>
-                                                                        </div>
-                                                                </div>
-
-                                                                <div className="time-picker-footer">
-                                                                        <button
-                                                                                type="button"
-                                                                                className="main-cancle-btn time-picker-action-btn"
-                                                                                onClick={() => resetTimeField(fieldName)}
-                                                                        >
-                                                                                Reset
-                                                                        </button>
-                                                                        <button
-                                                                                type="button"
-                                                                                className="main-btn time-picker-action-btn"
-                                                                                onClick={() => setActiveTimePicker(null)}
-                                                                        >
-                                                                                Done
-                                                                        </button>
-                                                                </div>
-                                                        </div>
+                                                <div className="ctp-popover ctp-popover-inline">
+                                                        <CompactTimePanel
+                                                                valueObj={{
+                                                                        hour: selectedParts.hour,
+                                                                        minute: selectedParts.minute,
+                                                                        period: selectedParts.period
+                                                                }}
+                                                                onChange={(nextVal) => {
+                                                                        if (nextVal.hour !== selectedParts.hour) {
+                                                                                updateTimePart(fieldName, "hour", nextVal.hour);
+                                                                        } else if (nextVal.minute !== selectedParts.minute) {
+                                                                                updateTimePart(fieldName, "minute", nextVal.minute);
+                                                                        } else if (nextVal.period !== selectedParts.period) {
+                                                                                updateTimePart(fieldName, "period", nextVal.period);
+                                                                        }
+                                                                }}
+                                                                onCancel={() => resetTimeField(fieldName)}
+                                                                onConfirm={() => setActiveTimePicker(null)}
+                                                        />
                                                 </div>
                                         )}
                                 </div>
@@ -1395,6 +1688,191 @@ class Methods {
 
         getSortIconClass(field, currentSortBy, currentSortOrder, baseClass = "") {
                 return "pointer inline-flex items-center";
+        }
+
+        isOwner(adminData) {
+                const data = adminData || this.checkLoginStatus()?.data || {};
+                const roleId = data?.roleid ? String(data.roleid) : "";
+                if (roleId === "695d43a98bb9b230a1363f14") return true;
+                const roleName = String(data?.role || "");
+                return /\b(owner|super\s*admin)\b/i.test(roleName);
+        }
+
+        evaluateCafeStatusLocal(settings, nowDate = new Date()) {
+                const VALID_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+                const DAY_FULL = {
+                        Mon: "Monday",
+                        Tue: "Tuesday",
+                        Wed: "Wednesday",
+                        Thu: "Thursday",
+                        Fri: "Friday",
+                        Sat: "Saturday",
+                        Sun: "Sunday"
+                };
+                const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+                const toMins = (hhmm, fallback = 0) => {
+                        if (!hhmm || !TIME_RE.test(hhmm)) return fallback;
+                        const [h, m] = hhmm.split(":").map((n) => parseInt(n, 10));
+                        return h * 60 + m;
+                };
+
+                const fmt12 = (hhmm) => {
+                        if (!hhmm || !TIME_RE.test(hhmm)) return "";
+                        const [hStr, mStr] = hhmm.split(":");
+                        const h24 = parseInt(hStr, 10);
+                        const period = h24 >= 12 ? "PM" : "AM";
+                        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+                        return `${String(h12).padStart(2, "0")}:${mStr} ${period}`;
+                };
+
+                const inWindow = (nowMins, startMins, endMins) => {
+                        if (startMins < endMins) return nowMins >= startMins && nowMins < endMins;
+                        if (startMins > endMins) return nowMins >= startMins || nowMins < endMins;
+                        return false;
+                };
+
+                const s = settings || {};
+                const openStr = TIME_RE.test(s.openingTime) ? s.openingTime : "10:00";
+                const closeStr = TIME_RE.test(s.closingTime) ? s.closingTime : "23:00";
+                const openDays = Array.isArray(s.openDays) ? s.openDays : VALID_DAYS;
+                const breaks = Array.isArray(s.breaks) ? s.breaks : [];
+                const hoursText = `${fmt12(openStr)} – ${fmt12(closeStr)}`;
+
+                let nowMins;
+                let dayCode;
+                let dateIST;
+                try {
+                        const parts = new Intl.DateTimeFormat("en-GB", {
+                                timeZone: "Asia/Kolkata",
+                                year: "numeric",
+                                month: "2-digit",
+                                day: "2-digit",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                weekday: "short",
+                                hour12: false
+                        }).formatToParts(nowDate);
+                        const get = (t) => parts.find((p) => p.type === t)?.value || "";
+                        const h = parseInt(get("hour") || "0", 10);
+                        const m = parseInt(get("minute") || "0", 10);
+                        const rawDay = get("weekday");
+                        dayCode =
+                                VALID_DAYS.find((d) => rawDay.toLowerCase().startsWith(d.toLowerCase())) ||
+                                VALID_DAYS[(nowDate.getDay() + 6) % 7];
+                        nowMins = (h % 24) * 60 + m;
+                        dateIST = `${get("year")}-${get("month")}-${get("day")}`;
+                } catch {
+                        const pad = (n) => String(n).padStart(2, "0");
+                        nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
+                        dayCode = VALID_DAYS[(nowDate.getDay() + 6) % 7];
+                        dateIST = `${nowDate.getFullYear()}-${pad(nowDate.getMonth() + 1)}-${pad(nowDate.getDate())}`;
+                }
+
+                // 1. Evaluate raw schedule state + slotKey
+                let scheduleOpen = true;
+                let scheduleReason = "open";
+                let label = "Cafe Open";
+                let description = `Open from schedule (${hoursText}). Click to pause ordering.`;
+                let activeBreak = null;
+                let slotKey = `open:${dateIST}`;
+                let outHoursText = hoursText;
+
+                if (!openDays.includes(dayCode)) {
+                        const ordered = VALID_DAYS.filter((d) => openDays.includes(d));
+                        const todayFull = DAY_FULL[dayCode] || dayCode;
+                        scheduleOpen = false;
+                        scheduleReason = "day";
+                        slotKey = `day:${dateIST}`;
+                        label = "Closed Today";
+                        description =
+                                ordered.length === 0
+                                        ? "Closed · No open days configured."
+                                        : `Closed on ${todayFull}. Open: ${ordered.join(", ")}.`;
+                } else {
+                        const openMins = toMins(openStr, 10 * 60);
+                        const closeMins = toMins(closeStr, 23 * 60);
+                        const withinHours = openMins === closeMins ? true : inWindow(nowMins, openMins, closeMins);
+
+                        if (!withinHours) {
+                                const phase = openMins < closeMins ? (nowMins < openMins ? "pre" : "post") : "off";
+                                scheduleOpen = false;
+                                scheduleReason = "hours";
+                                slotKey = `hours:${dateIST}:${phase}`;
+                                label = "After Hours";
+                                description = `Auto-closed · Outside operating hours (${hoursText}).`;
+                        } else {
+                                for (const brk of breaks) {
+                                        if (!brk || brk.isActive === false) continue;
+                                        if (!TIME_RE.test(brk.startTime) || !TIME_RE.test(brk.endTime)) continue;
+                                        const bStart = toMins(brk.startTime);
+                                        const bEnd = toMins(brk.endTime);
+                                        if (bStart === bEnd) continue;
+                                        if (inWindow(nowMins, bStart, bEnd)) {
+                                                const brkLabel = String(brk.label || "Break").trim() || "Break";
+                                                const brkRange = `${fmt12(brk.startTime)} – ${fmt12(brk.endTime)}`;
+                                                scheduleOpen = false;
+                                                scheduleReason = "break";
+                                                activeBreak = { label: brkLabel, startTime: brk.startTime, endTime: brk.endTime, timeRangeText: brkRange };
+                                                outHoursText = brkRange;
+                                                slotKey = `break:${dateIST}:${brk.startTime}-${brk.endTime}`;
+                                                label = brkLabel;
+                                                description = `Auto-closed · Currently on ${brkLabel} (${brkRange}).`;
+                                                break;
+                                        }
+                                }
+                        }
+                }
+
+                // 2. Apply manual override ONLY when it matches current slotKey
+                const override = s.manualOverride && typeof s.manualOverride === "object" ? s.manualOverride : {};
+                const hasValidOverride =
+                        override.slotKey &&
+                        override.slotKey === slotKey &&
+                        (override.mode === "open" || override.mode === "closed");
+
+                if (hasValidOverride) {
+                        if (override.mode === "closed" && scheduleOpen) {
+                                return {
+                                        isOpen: false,
+                                        reason: "manual",
+                                        isOverridden: true,
+                                        scheduleOpen: true,
+                                        scheduleReason: "open",
+                                        slotKey,
+                                        label: "Manually Closed",
+                                        hoursText,
+                                        description: `Paused manually during working hours (${hoursText}).`
+                                };
+                        }
+                        if (override.mode === "open" && !scheduleOpen) {
+                                return {
+                                        isOpen: true,
+                                        reason: "override_open",
+                                        isOverridden: true,
+                                        scheduleOpen: false,
+                                        scheduleReason,
+                                        slotKey,
+                                        activeBreak,
+                                        label: "Open (Owner)",
+                                        hoursText,
+                                        description: `Opened manually by Owner outside schedule (${hoursText}).`
+                                };
+                        }
+                }
+
+                return {
+                        isOpen: scheduleOpen,
+                        reason: scheduleReason,
+                        isOverridden: false,
+                        scheduleOpen,
+                        scheduleReason,
+                        slotKey,
+                        ...(activeBreak ? { activeBreak } : {}),
+                        label,
+                        hoursText: outHoursText,
+                        description
+                };
         }
 
 }

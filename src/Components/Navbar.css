@@ -139,7 +139,8 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        padding: 10px 14px;
+        height: 44px;
+        padding: 0 14px;
         color: rgba(255, 255, 255, 0.7);
         text-decoration: none;
         background: transparent;
@@ -169,10 +170,10 @@
 }
 
 .navbar:not(.pinned):not(:hover):not(.mobile-open) .menu-item {
-        width: 48px;
-        height: 48px;
+        width: 44px;
+        height: 44px;
         padding: 0;
-        margin: 6px auto;
+        margin: 4px auto;
         justify-content: center;
         border-radius: 14px;
 }
@@ -492,6 +493,16 @@
 .shop-status-box:hover {
         background: rgba(var(--theme-color-rgb), 0.12);
         border-color: rgba(var(--theme-color-rgb), 0.45);
+}
+
+.shop-status-readonly,
+.chk-checkbox-readonly,
+.chk-checkbox-readonly:disabled {
+        cursor: not-allowed !important;
+}
+
+.chk-checkbox-readonly:disabled {
+        opacity: 0.9;
 }
 
 .status-dot {

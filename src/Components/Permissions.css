@@ -46,6 +46,173 @@
     display: none;
 }
 
+/* Individual Rights Status Banner (4 Cases) */
+.permissions-override-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--theme-color-rgb), 0.35);
+    background: rgba(var(--theme-color-rgb), 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #f1f5f9;
+    font-size: 13.5px;
+    line-height: 1.45;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.permissions-override-banner.row-layout {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.permissions-override-banner.loading {
+    opacity: 0.75;
+}
+
+.permissions-override-msg {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.permissions-override-icon {
+    font-size: 20px;
+    color: var(--theme-color);
+    flex-shrink: 0;
+}
+
+.permissions-override-text {
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+.permissions-override-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-left: 30px;
+}
+
+.permissions-override-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--theme-color-rgb), 0.55);
+    background: rgba(var(--theme-color-rgb), 0.14);
+    color: var(--theme-color);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.permissions-override-chip:hover {
+    background: rgba(var(--theme-color-rgb), 0.28);
+    border-color: var(--theme-color);
+    box-shadow: 0 0 12px rgba(var(--theme-color-rgb), 0.28);
+}
+
+.permissions-clear-btn {
+    white-space: nowrap;
+}
+
+.permissions-override-banner.restriction {
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.permissions-override-banner.restriction .permissions-override-icon {
+    color: #f87171;
+}
+
+.permissions-table-readonly {
+    opacity: 0.65;
+    pointer-events: none;
+    user-select: none;
+}
+
+.permissions-table-readonly label,
+.permissions-table-readonly input {
+    cursor: not-allowed !important;
+}
+
+/* Not-applicable dash (-) checkbox for unsupported menu rights */
+.premium-checkbox-wrapper.not-applicable {
+    cursor: not-allowed !important;
+    opacity: 0.72;
+}
+
+.premium-checkbox-tile.na-dash-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(var(--theme-color-rgb), 0.14) !important;
+    border: 1px solid rgba(var(--theme-color-rgb), 0.4) !important;
+    color: var(--theme-color) !important;
+    box-shadow: none !important;
+}
+
+.na-dash-svg {
+    width: 13px;
+    height: 13px;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke: var(--theme-color);
+}
+
+/* White / Light Theme Overrides */
+[data-theme="white"] .permissions-override-banner.restriction,
+body.white-theme .permissions-override-banner.restriction {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(220, 38, 38, 0.4);
+}
+
+[data-theme="white"] .permissions-override-banner.restriction .permissions-override-icon,
+body.white-theme .permissions-override-banner.restriction .permissions-override-icon {
+    color: #dc2626;
+}
+[data-theme="white"] .permissions-override-banner,
+body.white-theme .permissions-override-banner {
+    background: rgba(var(--theme-color-rgb), 0.08);
+    border-color: rgba(var(--theme-color-rgb), 0.4);
+    color: #0f172a;
+}
+
+[data-theme="white"] .permissions-override-text,
+body.white-theme .permissions-override-text {
+    color: #1e293b;
+}
+
+[data-theme="white"] .permissions-override-chip,
+body.white-theme .permissions-override-chip {
+    background: rgba(var(--theme-color-rgb), 0.12);
+    border-color: rgba(var(--theme-color-rgb), 0.55);
+    color: var(--theme-color);
+}
+
+[data-theme="white"] .permissions-override-chip:hover,
+body.white-theme .permissions-override-chip:hover {
+    background: rgba(var(--theme-color-rgb), 0.22);
+}
+
+[data-theme="white"] .permissions-desktop-filter-item .custom-dropdown-selected,
+[data-theme="white"] .permissions-filter-item .custom-dropdown-selected,
+body.white-theme .permissions-desktop-filter-item .custom-dropdown-selected,
+body.white-theme .permissions-filter-item .custom-dropdown-selected {
+    background: transparent;
+}
+
 /* Media Queries */
 @media (min-width: 769px) {
     .permissions-desktop-dropdowns {

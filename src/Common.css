@@ -265,7 +265,7 @@
         padding: 6px 12px 6px 34px;
         font-size: 14px;
         border: 1px solid var(--theme-color);
-        background-color: rgba(0, 0, 0, 0.5);
+        background-color: transparent;
         color: var(--theme-color);
         border-radius: 8px;
         transition: border-color 0.3s ease, box-shadow 0.3s ease;
@@ -311,8 +311,14 @@
         flex-shrink: 0;
 }
 
-.main-btn:hover {
+.main-btn:hover:not(:disabled) {
         background-color: rgba(var(--theme-color-rgb), 0.12);
+}
+
+.main-btn:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+        pointer-events: none;
 }
 
 .main-cancle-btn {
@@ -334,8 +340,14 @@
         flex-shrink: 0;
 }
 
-.main-cancle-btn:hover {
+.main-cancle-btn:hover:not(:disabled) {
         background-color: #d9474720;
+}
+
+.main-cancle-btn:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+        pointer-events: none;
 }
 
 .login-button {
@@ -1512,12 +1524,14 @@
 }
 
 
-/* Common Alert Box CSS */
+/* Common Alert Box CSS (Translucent Glass) */
 .modal-content-select.alert-modal {
-        background: #1e1e1e95;
-        border: 2px solid rgba(var(--theme-color-rgb), 0.3);
-        border-radius: 12px;
-        box-shadow: 0 0 20px rgba(var(--theme-color-rgb), 0.3);
+        background: rgba(24, 22, 32, 0.72);
+        backdrop-filter: blur(22px) saturate(150%);
+        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        border: 2px solid rgba(var(--theme-color-rgb), 0.35);
+        border-radius: 14px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 20px rgba(var(--theme-color-rgb), 0.25);
         padding: 20px;
         max-height: max-content;
         color: #fff;
@@ -1960,7 +1974,7 @@
                 padding: 6px 12px 6px 34px !important;
                 font-size: 16px !important;
                 color: var(--theme-color) !important;
-                background-color: rgba(0, 0, 0, 0.7) !important;
+                background-color: transparent !important;
                 cursor: text !important;
         }
 
@@ -2342,6 +2356,16 @@
         border-color: var(--theme-color);
         box-shadow: 0 0 10px rgba(var(--theme-color-rgb), 0.4);
         transform: scale(1.05);
+}
+
+.premium-checkbox-wrapper:not(.disabled):hover .premium-checkbox-input:checked+.premium-checkbox-tile {
+        background: rgba(var(--theme-color-rgb), 0.2);
+        border-color: var(--theme-color);
+        box-shadow: 0 0 12px rgba(var(--theme-color-rgb), 0.45);
+}
+
+.premium-checkbox-wrapper:not(.disabled):hover .premium-checkbox-input:checked+.premium-checkbox-tile .premium-check-svg {
+        color: var(--theme-color);
 }
 
 .premium-checkbox-input:disabled+.premium-checkbox-tile {
@@ -3097,13 +3121,175 @@ body.white-theme .common-table tbody tr:hover {
 [data-theme="white"] .modal-content-select,
 body.white-theme .modal-content-select,
 [data-theme="white"] .modal-content-select.order-modal,
-body.white-theme .modal-content-select.order-modal,
+body.white-theme .modal-content-select.order-modal {
+        background: rgba(255, 255, 255, 0.92) !important;
+        backdrop-filter: blur(22px) saturate(150%);
+        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        border: 1px solid rgba(var(--theme-color-rgb), 0.25);
+        color: #0f172a;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+}
+
+/* Alert Modals — Translucent Glass in White Theme */
 [data-theme="white"] .modal-content-select.alert-modal,
 body.white-theme .modal-content-select.alert-modal {
-        background: #ffffff !important;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        background: rgba(255, 255, 255, 0.72) !important;
+        backdrop-filter: blur(22px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+        border: 1.5px solid rgba(var(--theme-color-rgb), 0.35) !important;
         color: #0f172a;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), 0 0 24px rgba(var(--theme-color-rgb), 0.12);
+}
+
+/* All Master Search Fields in White Theme */
+[data-theme="white"] .search-input,
+body.white-theme .search-input {
+        background-color: transparent !important;
+        border: 1px solid rgba(var(--theme-color-rgb), 0.5) !important;
+        color: #0f172a !important;
+        box-shadow: none;
+}
+
+[data-theme="white"] .search-input::placeholder,
+body.white-theme .search-input::placeholder {
+        color: #64748b !important;
+}
+
+[data-theme="white"] .search-input:focus,
+body.white-theme .search-input:focus {
+        background-color: transparent !important;
+        border-color: var(--theme-color) !important;
+        box-shadow: 0 0 0 3px rgba(var(--theme-color-rgb), 0.16) !important;
+        outline: none;
+}
+
+[data-theme="white"] .global-search-container:focus-within .search-input,
+[data-theme="white"] .global-search-container:has(input:focus) .search-input,
+[data-theme="white"] .global-search-container:has(input:not(:placeholder-shown)) .search-input,
+body.white-theme .global-search-container:focus-within .search-input,
+body.white-theme .global-search-container:has(input:focus) .search-input,
+body.white-theme .global-search-container:has(input:not(:placeholder-shown)) .search-input {
+        background-color: transparent !important;
+        color: #0f172a !important;
+}
+
+[data-theme="white"] .search-icon,
+body.white-theme .search-icon {
+        color: var(--theme-color) !important;
+}
+
+/* Filter / Refresh Buttons in White Theme */
+[data-theme="white"] .filter-btn,
+body.white-theme .filter-btn {
+        background-color: rgba(255, 255, 255, 0.9);
+        color: var(--theme-color);
+        border-color: rgba(var(--theme-color-rgb), 0.45);
+}
+
+[data-theme="white"] .filter-btn:hover,
+body.white-theme .filter-btn:hover {
+        background-color: rgba(var(--theme-color-rgb), 0.12);
+}
+
+/* Date Range Picker & Custom Dropdowns in White Theme */
+[data-theme="white"] .custom-date-container,
+[data-theme="white"] .custom-dropdown-selected,
+body.white-theme .custom-date-container,
+body.white-theme .custom-dropdown-selected {
+        background: rgba(255, 255, 255, 0.92);
+        border-color: rgba(var(--theme-color-rgb), 0.42);
+        color: #0f172a;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="white"] .custom-dropdown-list,
+body.white-theme .custom-dropdown-list {
+        background: rgba(255, 255, 255, 0.98);
+        border-color: rgba(var(--theme-color-rgb), 0.32);
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="white"] .custom-dropdown-option,
+body.white-theme .custom-dropdown-option {
+        background: transparent;
+        color: #1e293b;
+}
+
+[data-theme="white"] .custom-dropdown-option:hover,
+body.white-theme .custom-dropdown-option:hover {
+        background: rgba(var(--theme-color-rgb), 0.12);
+        color: var(--theme-color);
+}
+
+[data-theme="white"] .custom-dropdown-option.active-category,
+body.white-theme .custom-dropdown-option.active-category {
+        background: rgba(var(--theme-color-rgb), 0.18);
+        color: var(--theme-color);
+}
+
+/* All Sidebars (Add / Edit / Filter Drawers) in White Theme */
+[data-theme="white"] .sidebar-overlay,
+body.white-theme .sidebar-overlay {
+        background: rgba(15, 23, 42, 0.32);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+}
+
+[data-theme="white"] .sidebar-panel,
+body.white-theme .sidebar-panel {
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(24px) saturate(150%);
+        -webkit-backdrop-filter: blur(24px) saturate(150%);
+        border: 1.5px solid rgba(var(--theme-color-rgb), 0.32);
+        box-shadow: -8px 0 32px rgba(15, 23, 42, 0.14);
+        color: #0f172a;
+}
+
+[data-theme="white"] .sidebar-panel h3,
+body.white-theme .sidebar-panel h3 {
+        color: var(--theme-color);
+        border-bottom-color: rgba(var(--theme-color-rgb), 0.25);
+}
+
+[data-theme="white"] .sidebar-form label,
+body.white-theme .sidebar-form label {
+        color: #1e293b;
+}
+
+[data-theme="white"] .sidebar-panel .common-input-text,
+[data-theme="white"] .sidebar-panel .common-select,
+[data-theme="white"] .sidebar-panel .common-textarea,
+body.white-theme .sidebar-panel .common-input-text,
+body.white-theme .sidebar-panel .common-select,
+body.white-theme .sidebar-panel .common-textarea {
+        background: #f8fafc;
+        border-color: rgba(var(--theme-color-rgb), 0.35);
+        color: #0f172a !important;
+}
+
+[data-theme="white"] .sidebar-panel .common-input-text:focus,
+[data-theme="white"] .sidebar-panel .common-select:focus,
+[data-theme="white"] .sidebar-panel .common-textarea:focus,
+body.white-theme .sidebar-panel .common-input-text:focus,
+body.white-theme .sidebar-panel .common-select:focus,
+body.white-theme .sidebar-panel .common-textarea:focus {
+        background: #ffffff;
+        border-color: var(--theme-color);
+}
+
+[data-theme="white"] .sidebar-panel .food-img-preview.sidebar-preview,
+body.white-theme .sidebar-panel .food-img-preview.sidebar-preview {
+        background: rgba(var(--theme-color-rgb), 0.05);
+        border-color: rgba(var(--theme-color-rgb), 0.38);
+}
+
+[data-theme="white"] .sidebar-panel .upload-box,
+[data-theme="white"] .sidebar-panel .custom-file-upload,
+body.white-theme .sidebar-panel .upload-box,
+body.white-theme .sidebar-panel .custom-file-upload {
+        background: rgba(var(--theme-color-rgb), 0.05);
+        border-color: rgba(var(--theme-color-rgb), 0.38);
+        color: var(--theme-color);
 }
 
 [data-theme="white"] .modal-table,
