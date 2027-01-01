@@ -2,12 +2,13 @@ importScripts("https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"
 importScripts("https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-        apiKey: "AIzaSyCyiEJw6UlCUMWeiPL1XwIZ0AMl-wCtTUw",
-        authDomain: "moonlightcafe-91677.firebaseapp.com",
-        projectId: "moonlightcafe-91677",
-        storageBucket: "moonlightcafe-91677.firebasestorage.app",
-        messagingSenderId: "474399538032",
-        appId: "1:474399538032:web:eb8692e49ed5ecdaa46db5",
+        apiKey: "AIzaSyDC8NIFJqbskWHLDLc4i4rm9_EKUNhmcXs",
+        authDomain: "moonlight-cafe-c0bfa.firebaseapp.com",
+        projectId: "moonlight-cafe-c0bfa",
+        storageBucket: "moonlight-cafe-c0bfa.firebasestorage.app",
+        messagingSenderId: "268115717942",
+        appId: "1:268115717942:web:3dd27a383102c255c78d97",
+        measurementId: "G-X5PBH5WV1T"
 });
 
 const messaging = firebase.messaging();
@@ -19,14 +20,14 @@ messaging.onBackgroundMessage((payload) => {
         });
 });
 
-self.addEventListener('notificationclick', function(event) {
+self.addEventListener('notificationclick', function (event) {
         event.notification.close();
-        
+
         let click_action = '/';
         if (event.notification.data && event.notification.data.clickaction) {
                 click_action = event.notification.data.clickaction;
         }
-        
+
         const urlToOpen = new URL(click_action, self.location.origin).href;
 
         event.waitUntil(
