@@ -139,6 +139,24 @@ export default class APIs {
                 return result;
         }
 
+        requestNotificationTokenSafely() {
+                if (!canRequestNotificationPermission()) return;
+                try {
+                        Promise.resolve(Notification.requestPermission())
+                                .then(async (permission) => {
+                                        if (permission === "granted") {
+                                                const token = await getFCMToken();
+                                                if (token) {
+                                                        await this.GetDeviceToken(token);
+                                                }
+                                        }
+                                })
+                                .catch(() => null);
+                } catch {
+                        // Notification API may be restricted on non-HTTPS origins
+                }
+        }
+
         async Login(email, password) {
                 const result = await this.safePost("admin/login", { email, password });
                 if (result.status === 200 && !result.requires2FA) {
@@ -146,15 +164,7 @@ export default class APIs {
                         if (result.permission) {
                                 Method.setPermissions(result.permission);
                         }
-                        Notification.requestPermission().then(async (permission) => {
-                                console.log("🚀 ~ APIs.js:99 ~ APIs ~ Login ~ permission>>", permission);
-
-                                if (permission === "granted") {
-                                        const token = await getFCMToken();
-                                        await this.GetDeviceToken(token)
-                                        console.log("FCM Token:", token);
-                                }
-                        });
+                        this.requestNotificationTokenSafely();
                         await this.LoginData(result.data)
                 }
                 return result;
@@ -167,12 +177,7 @@ export default class APIs {
                         if (result.permission) {
                                 Method.setPermissions(result.permission);
                         }
-                        Notification.requestPermission().then(async (permission) => {
-                                if (permission === "granted") {
-                                        const token = await getFCMToken();
-                                        await this.GetDeviceToken(token);
-                                }
-                        });
+                        this.requestNotificationTokenSafely();
                         await this.LoginData(result.data);
                 }
                 return result;
@@ -257,16 +262,20 @@ export default class APIs {
         async GoogleLogin(name, email, number) {
                 const result = await this.safePost("employee/google/login", { name, email, number });
                 if (result.status === 200) {
-                        Method.setCookie("admindata", result);
-                        Notification.requestPermission().then(async (permission) => {
-                                console.log("🚀 ~ APIs.js:114 ~ APIs ~ GoogleLogin ~ permission>>", permission);
-                                if (permission === "granted") {
-                                        const token = await getFCMToken();
-                                        await this.GetDeviceToken(token)
-                                        console.log("FCM Token:", token);
-                                }
-                        });
-                        await this.LoginData(result.data)
+                        const employeeData = result.data || {
+                                _id: result._id,
+                                name: result.name,
+                                email: result.email,
+                                number: result.number,
+                                role: result.role,
+                                empid: result.empid
+                        };
+                        Method.setCookie("admindata", employeeData);
+                        if (result.permission) {
+                                Method.setPermissions(result.permission);
+                        }
+                        this.requestNotificationTokenSafely();
+                        await this.LoginData(employeeData)
                 }
                 return result;
         }

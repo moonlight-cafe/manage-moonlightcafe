@@ -539,10 +539,23 @@ export default function AdminLogin() {
 			}
 		} catch (error) {
 			console.error("Google login error:", error);
-			if (error.code === "auth/popup-closed-by-user") {
+			const code = error?.code || "";
+			if (code === "auth/popup-closed-by-user") {
 				showPopup("Google login cancelled");
+			} else if (code === "auth/cancelled-popup-request") {
+				showPopup("Google login popup was cancelled. Please try again.");
+			} else if (code === "auth/popup-blocked") {
+				showPopup("Popup was blocked by your browser. Please allow popups and try again.");
+			} else if (code === "auth/unauthorized-domain") {
+				showPopup(`Domain "${window.location.hostname}" is not authorized in Firebase Console.`);
+			} else if (code === "auth/operation-not-allowed") {
+				showPopup("Google sign-in is not enabled in Firebase Authentication.");
+			} else if (code === "auth/network-request-failed") {
+				showPopup("Network error during Google sign-in. Please check your connection.");
+			} else if (code === "auth/account-exists-with-different-credential") {
+				showPopup("An account already exists with a different sign-in method.");
 			} else {
-				showPopup("Google sign-in failed");
+				showPopup(code ? `Google sign-in failed (${code})` : (error?.message || "Google sign-in failed"));
 			}
 		} finally {
 			setLoading(false);
